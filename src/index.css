@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@theme {
+  --color-espresso: #140c07;
+  --color-roast: #24160d;
+  --color-mocha: #4a2c1b;
+  --color-caramel: #c8894a;
+  --color-crema: #e9dcc6;
+  --color-cream: #f4ede1;
+  --color-ember: #e8622c;
+  --color-leaf: #7d8b5a;
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
+  --font-sans: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+html { background: var(--color-espresso); }
+body {
+  font-family: var(--font-sans);
+  color: var(--color-cream);
+  background: var(--color-espresso);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* custom bean cursor on fine pointers */
+@media (pointer: fine) {
+  body.has-bean-cursor, body.has-bean-cursor * { cursor: none !important; }
+}
+
+::selection { background: var(--color-ember); color: var(--color-cream); }
+
+.grain::after {
+  content: "";
+  position: fixed; inset: -50%;
+  pointer-events: none; z-index: 60; opacity: .06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1s steps(6) infinite;
+}
+/* light mode (weak GPUs): keep the grain but stop re-compositing a 4x-viewport layer every frame */
+.q-low .grain::after { animation: none; }
+@keyframes grain {
+  0%,100% { transform: translate(0,0) }
+  20% { transform: translate(-3%,2%) }
+  40% { transform: translate(2%,-4%) }
+  60% { transform: translate(-2%,3%) }
+  80% { transform: translate(4%,1%) }
+}
+
+@keyframes marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+.animate-marquee { animation: marquee 38s linear infinite; }
+.animate-marquee-fast { animation: marquee 22s linear infinite; }
+
+.text-outline { -webkit-text-stroke: 1.5px currentColor; color: transparent; }
+
+.chip {
+  @apply rounded-full border px-4 py-2 text-sm font-medium transition-all duration-300;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee, .animate-marquee-fast, .grain::after { animation: none; }
+}
+
+@keyframes fadeIn { from { opacity: 0; transform: translate(-100%, -50%) translateX(-8px) } to { opacity: 1 } }
+@keyframes rise { from { opacity: 0; transform: translateY(24px) } to { opacity: 1; transform: none } }
+@keyframes pop { 0% { transform: scale(.4) } 60% { transform: scale(1.35) } 100% { transform: scale(1) } }
