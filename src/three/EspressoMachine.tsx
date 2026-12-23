@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type RefObject } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
@@ -270,6 +270,38 @@ function warmerCupGeometry() {
   return new THREE.LatheGeometry(pts, 40)
 }
 
+interface Placement {
+  position: [number, number, number]
+  rotation: [number, number, number]
+  scale?: number
+}
+
+/** Many copies of one mesh in a single draw call; their placement never changes. */
+function Instances({ geometry, material, at }: { geometry: THREE.BufferGeometry; material: THREE.Material; at: Placement[] }) {
+  const ref = useRef<THREE.InstancedMesh>(null)
+  useLayoutEffect(() => {
+    const mesh = ref.current
+    if (!mesh) return
+    const o = new THREE.Object3D()
+    at.forEach(({ position, rotation, scale = 1 }, i) => {
+      o.position.set(...position)
+      o.rotation.set(...rotation)
+      o.scale.setScalar(scale)
+      o.updateMatrix()
+      mesh.setMatrixAt(i, o.matrix)
+    })
+    mesh.instanceMatrix.needsUpdate = true
+    mesh.computeBoundingSphere()
+  }, [at])
+  return <instancedMesh ref={ref} args={[geometry, material, at.length]} />
+}
+
+/** The knurled ribs round the grinder's burr collar. */
+const RIBS: Placement[] = Array.from({ length: 24 }, (_, i) => {
+  const a = (i / 24) * Math.PI * 2
+  return { position: [Math.cos(a) * 0.212, 0, Math.sin(a) * 0.212], rotation: [0, -a, 0] }
+})
+
 export function EspressoMachine() {
   const mode = useCoffeeStore((s) => s.machine)
   const step = useCoffeeStore((s) => s.machineStep)
@@ -335,6 +367,10 @@ export function EspressoMachine() {
   const knobGeo = useMemo(() => flutedKnobGeometry(), [])
   const slantGeo = useMemo(() => slantGeometry(), [])
   const warmerCup = useMemo(() => warmerCupGeometry(), [])
+  const ribGeo = useMemo(() => new THREE.BoxGeometry(0.012, 0.09, 0.02), [])
+  // own copy: instanced and plain meshes need different shaders, and sharing one material
+  // between them makes three switch it back and forth every frame
+  const ribMat = useMemo(() => M.chrome().clone(), [])
 
   const groundsGeo = useMemo(() => {
     const g = new THREE.BufferGeometry()
@@ -349,15 +385,18 @@ export function EspressoMachine() {
     return g
   }, [])
 
-  const hopperBeanSeeds = useMemo(
+  const hopperBeans3d = useMemo(
     () =>
       Array.from({ length: 30 }, () => {
         const a = Math.random() * Math.PI * 2
         const r = Math.random() * 0.2
+        const y = Math.random() * 0.34
+        const flare = 0.6 + y * 1.6 // the hopper widens towards the top
         return {
-          p: [Math.cos(a) * r, Math.random() * 0.34, Math.sin(a) * r] as [number, number, number],
-          r: [Math.random() * 6, Math.random() * 6, Math.random() * 6] as [number, number, number],
-        }
+          position: [Math.cos(a) * r * flare, 0.06 + y, Math.sin(a) * r * flare],
+          rotation: [Math.random() * 6, Math.random() * 6, Math.random() * 6],
+          scale: 0.16,
+        } satisfies Placement
       }),
     [],
   )
@@ -744,12 +783,7 @@ export function EspressoMachine() {
             <cylinderGeometry args={[0.2, 0.22, 0.1, 48]} />
             <primitive object={M.steel()} attach="material" />
           </mesh>
-          {Array.from({ length: 24 }).map((_, i) => (
-            <mesh key={i} position={[Math.cos((i / 24) * Math.PI * 2) * 0.212, 0, Math.sin((i / 24) * Math.PI * 2) * 0.212]} rotation={[0, -(i / 24) * Math.PI * 2, 0]}>
-              <boxGeometry args={[0.012, 0.09, 0.02]} />
-              <primitive object={M.chrome()} attach="material" />
-            </mesh>
-          ))}
+          <Instances geometry={ribGeo} material={ribMat} at={RIBS} />
         </group>
         {/* hopper */}
         <group position={[0, 1.65, -0.08]}>
@@ -766,11 +800,7 @@ export function EspressoMachine() {
             <primitive object={walnut} attach="material" />
           </mesh>
           <group ref={hopperBeans}>
-            {hopperBeanSeeds.map((b, i) => (
-              <mesh key={i} geometry={beanGeometry()} position={[b.p[0] * (0.6 + b.p[1] * 1.6), 0.06 + b.p[1], b.p[2] * (0.6 + b.p[1] * 1.6)]} rotation={b.r} scale={0.16}>
-                <primitive object={M.beanSolid()} attach="material" />
-              </mesh>
-            ))}
+            <Instances geometry={beanGeometry()} material={M.beanSolid()} at={hopperBeans3d} />
           </group>
         </group>
       </group>

@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Sparkles, Stars } from '@react-three/drei'
 import * as THREE from 'three'
 import { CloudRain, Sun, Cloud, Moon, LocateFixed, Loader2 } from 'lucide-react'
+import { useShallow } from 'zustand/react/shallow'
 import clsx from 'clsx'
 import { SceneCanvas } from '../three/SceneCanvas'
 import { GroundShadow } from '../three/GroundShadow'
@@ -154,7 +155,7 @@ function codeToWeather(code: number, temp: number, isDay: number): Weather {
 }
 
 export function Mood() {
-  const { weather, setWeather } = useCoffeeStore()
+  const { weather, setWeather } = useCoffeeStore(useShallow((s) => ({ weather: s.weather, setWeather: s.setWeather })))
   const m = MOODS[weather]
   const [locating, setLocating] = useState(false)
   const [local, setLocal] = useState<string | null>(null)

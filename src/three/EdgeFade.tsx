@@ -50,6 +50,7 @@ export function EdgeFade({ shape = 'radial', rx = 0.7, ry = 0.6, inner = 0.6, si
     m.frustumCulled = false
     m.renderOrder = 1e6
     m.layers.set(LAYER)
+    m.userData.treatAsOpaque = true // keeps N8AO from drawing it twice more (see Surfaces.tsx)
     return m
   }, [shape, rx, ry, inner, size])
 

@@ -47,6 +47,22 @@ function shade(hex: string, k: number, alpha = 1) {
   return `rgba(${m(r)},${m(g)},${m(b)},${alpha})`
 }
 
+/**
+ * The crema and the cocoa dust are seeded, so they are identical on every frame of a pour.
+ * Painting them takes ~1,400 fills each: do it once per colour, then just copy the result.
+ */
+const layers = new Map<string, HTMLCanvasElement>()
+function layer(key: string, paint: (ctx: CanvasRenderingContext2D) => void) {
+  let c = layers.get(key)
+  if (!c) {
+    c = document.createElement('canvas')
+    c.width = c.height = S
+    paint(c.getContext('2d')!)
+    layers.set(key, c)
+  }
+  return c
+}
+
 export function drawTop(ctx: CanvasRenderingContext2D, spec: TopSpec) {
   const { art, progress: p } = spec
   ctx.save()
@@ -62,25 +78,18 @@ export function drawTop(ctx: CanvasRenderingContext2D, spec: TopSpec) {
     ctx.fillRect(0, 0, S, S)
   } else {
     const crema = spec.foam ?? '#9a5a2c'
-    drawCrema(ctx, crema)
+    ctx.drawImage(
+      layer(`crema-${crema}`, (c) => drawCrema(c, crema)),
+      0,
+      0,
+    )
     const art2: Art2 = { ctx, crema }
     if (art === 'heart') drawHeartArt(art2, p)
     else if (art === 'leaf') drawRosetta(art2, p)
     else drawTulip(art2, p)
   }
 
-  if (spec.dust) {
-    // cocoa: heavier towards the rim, as if shaken over a stencil edge
-    const r = rand(42)
-    for (let i = 0; i < 1400; i++) {
-      const a = r() * Math.PI * 2
-      const d = Math.pow(r(), 0.35) * S * 0.49
-      ctx.fillStyle = `rgba(62,26,10,${0.12 + r() * 0.4})`
-      ctx.beginPath()
-      ctx.arc(C + Math.cos(a) * d, C + Math.sin(a) * d, r() * 2 + 0.4, 0, Math.PI * 2)
-      ctx.fill()
-    }
-  }
+  if (spec.dust) ctx.drawImage(layer('dust', drawDust), 0, 0)
 
   if (spec.drizzle) {
     ctx.strokeStyle = spec.drizzle
@@ -104,6 +113,19 @@ export function drawTop(ctx: CanvasRenderingContext2D, spec: TopSpec) {
     ctx.globalAlpha = 1
   }
   ctx.restore()
+}
+
+/** Cocoa: heavier towards the rim, as if shaken over a stencil edge. */
+function drawDust(ctx: CanvasRenderingContext2D) {
+  const r = rand(42)
+  for (let i = 0; i < 1400; i++) {
+    const a = r() * Math.PI * 2
+    const d = Math.pow(r(), 0.35) * S * 0.49
+    ctx.fillStyle = `rgba(62,26,10,${0.12 + r() * 0.4})`
+    ctx.beginPath()
+    ctx.arc(C + Math.cos(a) * d, C + Math.sin(a) * d, r() * 2 + 0.4, 0, Math.PI * 2)
+    ctx.fill()
+  }
 }
 
 /* ------------------------------------------------------------------ */

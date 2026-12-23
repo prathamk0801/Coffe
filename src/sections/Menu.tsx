@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { OrbitControls } from '@react-three/drei'
 import type { OrbitControls as OrbitImpl } from 'three-stdlib'
 import { Layers, RotateCcw, Move3d, Sparkles, ArrowRight } from 'lucide-react'
+import { useShallow } from 'zustand/react/shallow'
 import clsx from 'clsx'
 import { SceneCanvas } from '../three/SceneCanvas'
 import { GroundShadow } from '../three/GroundShadow'
@@ -53,7 +54,7 @@ function Viewer() {
 }
 
 export function Menu() {
-  const { drink, setDrink, cutaway, toggleCutaway, replayArt } = useCoffeeStore()
+  const { drink, setDrink, cutaway, toggleCutaway, replayArt } = useCoffeeStore(useShallow((s) => ({ drink: s.drink, setDrink: s.setDrink, cutaway: s.cutaway, toggleCutaway: s.toggleCutaway, replayArt: s.replayArt })))
   const item = MENU.find((m) => m.id === drink)!
   const info = useRef<HTMLDivElement>(null)
 

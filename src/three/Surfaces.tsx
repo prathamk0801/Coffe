@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useTexture } from '@react-three/drei'
+import { useLoader } from '@react-three/fiber'
 import * as THREE from 'three'
 import { marbleMaps, noiseNormal } from './materials'
 
@@ -7,25 +7,41 @@ type Kind = 'wood' | 'marble'
 
 const WOOD = '/assets/wood_table_001'
 
-/** Wood comes from a scanned CC0 texture set; marble is generated (polished Carrara). */
+const WOOD_FILES = [`${WOOD}_diff_1k.jpg`, `${WOOD}_rough_1k.jpg`, `${WOOD}_nor_1k.jpg`]
+
+type SurfaceMaps = { map: THREE.Texture; roughnessMap: THREE.Texture; normalMap: THREE.Texture }
+const surfaces = new Map<string, SurfaceMaps>()
+
+/**
+ * Wood comes from a scanned CC0 texture set; marble is generated (polished Carrara).
+ * One set of maps per kind + repeat for the whole page: new copies would be uploaded to the
+ * GPU again. They are shared, so don't dispose or change them.
+ */
 export function useSurface(kind: Kind, repeat = 2) {
-  const t = useTexture({ map: `${WOOD}_diff_1k.jpg`, roughnessMap: `${WOOD}_rough_1k.jpg`, normalMap: `${WOOD}_nor_1k.jpg` })
-  return useMemo(() => {
-    const src: Record<string, THREE.Texture> =
-      kind === 'marble' ? { map: marbleMaps().map, roughnessMap: marbleMaps().rough, normalMap: noiseNormal('peel') } : t
-    const out: Record<string, THREE.Texture> = {}
-    for (const [k, tex] of Object.entries(src)) {
+  const wood = useLoader(THREE.TextureLoader, WOOD_FILES)
+  const key = `${kind}|${repeat}`
+  let maps = surfaces.get(key)
+  if (!maps) {
+    const [map, roughnessMap, normalMap] = (kind === 'marble' ? [marbleMaps().map, marbleMaps().rough, noiseNormal('peel')] : wood).map((tex) => {
       const c = tex.clone()
       c.wrapS = c.wrapT = THREE.RepeatWrapping
       c.repeat.set(repeat, repeat)
       c.anisotropy = 8
-      if (k === 'map') c.colorSpace = THREE.SRGBColorSpace
       c.needsUpdate = true
-      out[k] = c
-    }
-    return out as { map: THREE.Texture; roughnessMap: THREE.Texture; normalMap: THREE.Texture }
-  }, [t, repeat, kind])
+      return c
+    })
+    map.colorSpace = THREE.SRGBColorSpace
+    maps = { map, roughnessMap, normalMap }
+    surfaces.set(key, maps)
+  }
+  return maps
 }
+
+/**
+ * N8AO draws every transparent object twice more per frame to keep ambient occlusion off it.
+ * The tabletop only ever covers empty background, where there is no occlusion, so skip it.
+ */
+const NO_AO_PASS = { treatAsOpaque: true }
 
 let fadeTex: THREE.Texture | null = null
 function radialFade() {
@@ -65,7 +81,7 @@ export function Tabletop({
   const tex = useSurface(kind, repeat)
   if (wet) {
     return (
-      <mesh rotation-x={-Math.PI / 2} position-y={y} receiveShadow renderOrder={-1}>
+      <mesh rotation-x={-Math.PI / 2} position-y={y} receiveShadow renderOrder={-1} userData={NO_AO_PASS}>
         <circleGeometry args={[radius, 96]} />
         <meshPhysicalMaterial
           {...tex}
@@ -85,7 +101,7 @@ export function Tabletop({
     )
   }
   return (
-    <mesh rotation-x={-Math.PI / 2} position-y={y} receiveShadow renderOrder={-1}>
+    <mesh rotation-x={-Math.PI / 2} position-y={y} receiveShadow renderOrder={-1} userData={NO_AO_PASS}>
       <circleGeometry args={[radius, 96]} />
       <meshPhysicalMaterial
         {...tex}

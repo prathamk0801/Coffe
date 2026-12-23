@@ -1,11 +1,12 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { memo, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei'
 import { Bloom, DepthOfField, EffectComposer, N8AO } from '@react-three/postprocessing'
-import { MaskFunction, type DepthOfFieldEffect } from 'postprocessing'
+import { MaskFunction, type DepthOfFieldEffect, type EffectComposer as ComposerImpl } from 'postprocessing'
 import * as THREE from 'three'
 import { useQuality } from '../lib/quality'
 import { warmState } from '../lib/warmup'
+import { useCoffeeStore } from '../store/useCoffeeStore'
 import { PremultipliedToneMappingEffect } from './PremultipliedToneMapping'
 
 interface Props {
@@ -39,6 +40,34 @@ const HDRI = {
   night: '/assets/studio_small_09_1k.hdr',
 }
 
+/**
+ * The studio: HDRI plus soft-box Lightformers. Memoised on purpose: drei re-renders the
+ * environment cube (and three re-filters it) whenever this element's children change identity,
+ * so inline Lightformers rebuilt the reflections on every re-render of the canvas, e.g. each
+ * time it scrolled into view.
+ */
+const Studio = memo(function Studio({ tone, intensity }: { tone: keyof typeof LIGHTS; intensity: number }) {
+  const { key, top, env } = LIGHTS[tone]
+  const gl = useThree((s) => s.gl)
+  // a restored WebGL context has lost the cube; re-rendering gives Environment new children, which redraws it
+  const [, redraw] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => {
+    const canvas = gl.domElement
+    canvas.addEventListener('webglcontextrestored', redraw)
+    return () => canvas.removeEventListener('webglcontextrestored', redraw)
+  }, [gl])
+  return (
+    <Environment files={HDRI[tone]} resolution={256} environmentIntensity={intensity * env}>
+      <Lightformer form="rect" intensity={top} color="#fff6ea" position={[0, 5, 1]} rotation-x={Math.PI / 2} scale={[5, 3, 1]} />
+      <Lightformer form="rect" intensity={1.4} color={key} position={[-5, 1.5, 1]} rotation-y={Math.PI / 2} scale={[3, 5, 1]} />
+      <Lightformer form="rect" intensity={0.8} color="#ffcfa8" position={[5, 1, -2]} rotation-y={-Math.PI / 2} scale={[3, 5, 1]} />
+      {/* thin back-light strips: a clean rim highlight down the edges of cups and bottles */}
+      <Lightformer form="rect" intensity={3} color="#fff1e0" position={[3.2, 1.2, -4]} scale={[0.35, 6, 1]} />
+      <Lightformer form="rect" intensity={1.6} color="#ffd9b8" position={[-3.2, 1.2, -4]} scale={[0.25, 6, 1]} />
+    </Environment>
+  )
+})
+
 /** Glass/ice refraction renders into a smaller buffer (it is blurry anyway). */
 function QualitySync({ low }: { low: boolean }) {
   const gl = useThree((s) => s.gl)
@@ -65,7 +94,8 @@ function Effects({ focus }: { focus?: [number, number, number] }) {
   return (
     <>
       <KeepRendererSize />
-      <EffectComposer multisampling={4}>
+      <ShadowMapOncePerFrame />
+      <EffectComposer ref={singleSampleOutput} multisampling={4}>
         <N8AO quality="medium" aoRadius={0.35} distanceFalloff={0.6} intensity={2.2} color="#1a0d06" />
         {focus ? <DepthOfField ref={keepAlpha} target={focus} worldFocusRange={2.6} bokehScale={2.5} /> : <></>}
         <Bloom mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.25} intensity={0.35} />
@@ -82,6 +112,36 @@ function Effects({ focus }: { focus?: [number, number, number] }) {
  */
 const keepAlpha = (dof: DepthOfFieldEffect | null) => {
   if (dof) dof.maskFunction = MaskFunction.MULTIPLY_RGB
+}
+
+/**
+ * Only the scene render needs MSAA. The composer's second buffer never receives geometry, just
+ * full-screen passes, so its samples are all equal and resolving them is wasted work.
+ */
+const singleSampleOutput = (composer: ComposerImpl | null) => {
+  if (!composer || composer.outputBuffer.samples === 0) return
+  composer.outputBuffer.samples = 0
+  composer.outputBuffer.dispose() // re-created single-sampled on next use
+}
+
+/**
+ * three redraws the shadow map on every gl.render(), and one frame here calls that five times
+ * (two contact shadows, the scene, two N8AO transparency passes) while only the scene render
+ * uses the result. Request it once, after all animation and the contact shadows (priority 0)
+ * and before the composer (priority 1).
+ */
+function ShadowMapOncePerFrame() {
+  const gl = useThree((s) => s.gl)
+  useEffect(() => {
+    gl.shadowMap.autoUpdate = false
+    return () => {
+      gl.shadowMap.autoUpdate = true
+    }
+  }, [gl])
+  useFrame(() => {
+    gl.shadowMap.needsUpdate = true
+  }, 0.5)
+  return null
 }
 
 /**
@@ -111,24 +171,35 @@ function KeepRendererSize() {
  * browser supports it), then renders one frame so lighting maps, shadow maps and textures are
  * built now, behind the loading screen, instead of freezing the page on first scroll-in.
  */
-function Warmup({ onDone }: { onDone: () => void }) {
+function Warmup({ composed, inView, onDone }: { composed: boolean; inView: { current: boolean }; onDone: () => void }) {
+  // read once on mount: the shader variants depend on it, a later change must not re-run this
+  const toBuffer = useRef(composed)
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   const camera = useThree((s) => s.camera)
   const advance = useThree((s) => s.advance)
   useEffect(() => {
     let alive = true
-    gl.compileAsync(scene, camera)
+    // The composer draws the scene into a buffer, which needs different (linear output) shaders
+    // than drawing to the canvas. Bind one while compiling, or the wrong set gets built.
+    const target = toBuffer.current ? new THREE.WebGLRenderTarget(1, 1) : null
+    if (target) gl.setRenderTarget(target)
+    const compiled = gl.compileAsync(scene, camera) // picks the shaders synchronously
+    if (target) gl.setRenderTarget(null)
+    compiled
       .catch(() => undefined)
+      .finally(() => target?.dispose())
       .then(() => {
         if (!alive) return
-        advance(performance.now())
+        // Off-screen scenes take one huge step so their cups are already full when first seen.
+        // The one in view (the hero) starts its turntable from the beginning instead.
+        advance(inView.current ? 1 / 60 : performance.now())
         onDone()
       })
     return () => {
       alive = false
     }
-  }, [gl, scene, camera, advance, onDone])
+  }, [gl, scene, camera, advance, inView, onDone])
   return null
 }
 
@@ -141,12 +212,21 @@ export function SceneCanvas({ children, className, camera, shadows = true, tone 
   const [visible, setVisible] = useState(false)
   const low = useQuality((s) => s.tier) === 'low'
   const downgrade = useQuality((s) => s.downgrade)
+  // nothing can be seen behind the loading screen, so don't spend the GPU on it while shaders compile
+  const loaded = useCoffeeStore((s) => s.loaded)
+  const inView = useRef(false)
 
   useEffect(() => {
     const el = ref.current
     if (!el) return
     // render only while actually on screen, so at most one or two canvases are ever busy
-    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: '0px' })
+    const io = new IntersectionObserver(
+      ([e]) => {
+        inView.current = e.isIntersecting
+        setVisible(e.isIntersecting)
+      },
+      { rootMargin: '0px' },
+    )
     io.observe(el)
     return () => io.disconnect()
   }, [])
@@ -173,13 +253,15 @@ export function SceneCanvas({ children, className, camera, shadows = true, tone 
   return (
     <div ref={ref} className={className}>
       <Canvas
-        frameloop={visible ? 'always' : 'never'}
+        frameloop={visible && loaded ? 'always' : 'never'}
         dpr={low ? 1 : [1, 1.75]}
-        shadows={shadows ? 'soft' : false}
+        shadows={shadows ? 'percentage' : false}
         camera={{ position: camera?.position ?? [0, 1.6, 4.2], fov: camera?.fov ?? 35 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => {
           gl.localClippingEnabled = true
+          // asking for each shader's log blocks the page until it has compiled; only useful in development
+          gl.debug.checkShaderErrors = import.meta.env.DEV
           // used when the composer is off (low tier); with effects on, the ToneMapping pass does this
           gl.toneMapping = THREE.NeutralToneMapping
           gl.toneMappingExposure = 1
@@ -187,7 +269,7 @@ export function SceneCanvas({ children, className, camera, shadows = true, tone 
       >
         <QualitySync low={low} />
         {/* switch to the light mode for good if this device can't hold ~50 fps */}
-        {!low && visible && <PerformanceMonitor onDecline={downgrade} />}
+        {!low && visible && loaded && <PerformanceMonitor onDecline={downgrade} />}
         <Suspense fallback={null}>
           {/* no ambient light: the HDRI is the fill, so creases and the shadow side stay dark */}
           <directionalLight
@@ -205,17 +287,10 @@ export function SceneCanvas({ children, className, camera, shadows = true, tone 
             shadow-camera-bottom={-4}
           />
           <spotLight position={[-4, 3, -3]} angle={0.5} penumbra={1} intensity={L.backI} color={L.back} />
-          <Environment files={HDRI[tone]} resolution={256} environmentIntensity={envIntensity * L.env}>
-            <Lightformer form="rect" intensity={L.top} color="#fff6ea" position={[0, 5, 1]} rotation-x={Math.PI / 2} scale={[5, 3, 1]} />
-            <Lightformer form="rect" intensity={1.4} color={key} position={[-5, 1.5, 1]} rotation-y={Math.PI / 2} scale={[3, 5, 1]} />
-            <Lightformer form="rect" intensity={0.8} color="#ffcfa8" position={[5, 1, -2]} rotation-y={-Math.PI / 2} scale={[3, 5, 1]} />
-            {/* thin back-light strips: a clean rim highlight down the edges of cups and bottles */}
-            <Lightformer form="rect" intensity={3} color="#fff1e0" position={[3.2, 1.2, -4]} scale={[0.35, 6, 1]} />
-            <Lightformer form="rect" intensity={1.6} color="#ffd9b8" position={[-3.2, 1.2, -4]} scale={[0.25, 6, 1]} />
-          </Environment>
+          <Studio tone={tone} intensity={envIntensity} />
           {children}
           {effects && !low && <Effects focus={focus} />}
-          <Warmup onDone={onWarm} />
+          <Warmup composed={effects && !low} inView={inView} onDone={onWarm} />
         </Suspense>
       </Canvas>
     </div>

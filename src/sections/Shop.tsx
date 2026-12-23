@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { PresentationControls, Sparkles } from '@react-three/drei'
 import { ArrowLeft, ArrowRight, Hand, ShoppingBag, Star } from 'lucide-react'
+import { useShallow } from 'zustand/react/shallow'
 import clsx from 'clsx'
 import { SceneCanvas } from '../three/SceneCanvas'
 import { GroundShadow } from '../three/GroundShadow'
@@ -12,7 +13,7 @@ import { Reveal, SectionLabel } from '../components/Ui'
 import { gsap } from '../lib/scroll'
 
 export function Shop() {
-  const { bag, setBag, addToCart } = useCoffeeStore()
+  const { bag, setBag, addToCart } = useCoffeeStore(useShallow((s) => ({ bag: s.bag, setBag: s.setBag, addToCart: s.addToCart })))
   const p = BAGS[bag]
   const info = useRef<HTMLDivElement>(null)
   const [qty, setQty] = useState(1)

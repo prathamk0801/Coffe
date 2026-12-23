@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { PresentationControls } from '@react-three/drei'
 import * as THREE from 'three'
 import { Minus, Plus, Snowflake, Flame, ShoppingBag, Check, Layers } from 'lucide-react'
+import { useShallow } from 'zustand/react/shallow'
 import clsx from 'clsx'
 import { SceneCanvas } from '../three/SceneCanvas'
 import { GroundShadow } from '../three/GroundShadow'
@@ -52,7 +53,7 @@ function BuilderScene({ cut }: { cut: boolean }) {
 }
 
 export function Builder() {
-  const { build, setBuild, addToCart } = useCoffeeStore()
+  const { build, setBuild, addToCart } = useCoffeeStore(useShallow((s) => ({ build: s.build, setBuild: s.setBuild, addToCart: s.addToCart })))
   const [cut, setCut] = useState(false)
   const [added, setAdded] = useState(false)
   const price = priceOf(build)
