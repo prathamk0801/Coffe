@@ -15,7 +15,8 @@ function assetsReady(timeout = 15000) {
   })
 }
 import { useCoffeeStore } from '../store/useCoffeeStore'
-import { scenesWarm } from '../lib/warmup'
+import { useQuality } from '../lib/quality'
+import { calibration, scenesWarm } from '../lib/warmup'
 
 /**
  * Loading screen: an SVG cup fills with coffee as the progress bar.
@@ -44,7 +45,17 @@ export function Loader() {
       new Promise<void>((r) => (document.readyState === 'complete' ? r() : window.addEventListener('load', () => r(), { once: true }))),
       new Promise<void>((r) => setTimeout(r, 1600)),
       // then give the 3D scenes up to 3 s to pre-compile (the rest finish in the background)
-      assetsReady().then(() => scenesWarm(3000)),
+      assetsReady()
+        .then(() => scenesWarm(3000))
+        .then(async (warm) => {
+          // Pick the sharpness this GPU can hold before anything is visible. Not while shaders
+          // are still compiling: that would make any GPU look slow.
+          if (!warm || !calibration.run) return
+          await calibration.run()
+          // too slow for the effects: the light mode's own shaders have to be ready too
+          if (useQuality.getState().tier === 'low') await scenesWarm(3000)
+        })
+        .catch(() => undefined),
     ])
 
     let tl: gsap.core.Timeline | undefined

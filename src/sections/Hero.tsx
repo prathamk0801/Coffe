@@ -13,6 +13,7 @@ import { pointer } from '../lib/pointer'
 import { gsap, scrollToId } from '../lib/scroll'
 import { scrollState, useCoffeeStore } from '../store/useCoffeeStore'
 import { range } from '../three/shared'
+import { calibration } from '../lib/warmup'
 
 const latte = MENU[0].recipe
 
@@ -27,7 +28,8 @@ function HeroScene() {
   useFrame((state, dt) => {
     s.current.scale = THREE.MathUtils.damp(s.current.scale, loaded ? 1 : 0, 3, dt)
     if (intro.current) {
-      intro.current.scale.setScalar(Math.max(0.0001, s.current.scale * (mobile ? 0.62 : 1)))
+      const shown = calibration.running ? 1 : s.current.scale
+      intro.current.scale.setScalar(Math.max(0.0001, shown * (mobile ? 0.62 : 1)))
       intro.current.rotation.y = (1 - s.current.scale) * -2.2
     }
     // slow, product-turntable pace: realism reads as restraint

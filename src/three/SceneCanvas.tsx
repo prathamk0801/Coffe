@@ -1,11 +1,11 @@
-import { memo, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei'
 import { Bloom, DepthOfField, EffectComposer, N8AO } from '@react-three/postprocessing'
 import { MaskFunction, type DepthOfFieldEffect, type EffectComposer as ComposerImpl } from 'postprocessing'
 import * as THREE from 'three'
-import { useQuality } from '../lib/quality'
-import { warmState } from '../lib/warmup'
+import { DPR_STEPS, forced, nextStep, effectiveDpr, stepFor, TARGET_MS, TOO_SLOW_MS, useQuality } from '../lib/quality'
+import { calibration, warmState } from '../lib/warmup'
 import { useCoffeeStore } from '../store/useCoffeeStore'
 import { PremultipliedToneMappingEffect } from './PremultipliedToneMapping'
 
@@ -171,13 +171,14 @@ function KeepRendererSize() {
  * browser supports it), then renders one frame so lighting maps, shadow maps and textures are
  * built now, behind the loading screen, instead of freezing the page on first scroll-in.
  */
-function Warmup({ composed, inView, onDone }: { composed: boolean; inView: { current: boolean }; onDone: () => void }) {
+function Warmup({ composed, inView, rewarm, onDone }: { composed: boolean; inView: { current: boolean }; rewarm: { current: boolean }; onDone: () => void }) {
   // read once on mount: the shader variants depend on it, a later change must not re-run this
   const toBuffer = useRef(composed)
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   const camera = useThree((s) => s.camera)
   const advance = useThree((s) => s.advance)
+  const get = useThree((s) => s.get)
   useEffect(() => {
     let alive = true
     // The composer draws the scene into a buffer, which needs different (linear output) shaders
@@ -191,6 +192,12 @@ function Warmup({ composed, inView, onDone }: { composed: boolean; inView: { cur
       .finally(() => target?.dispose())
       .then(() => {
         if (!alive) return
+        if (rewarm.current) {
+          // quality changed while the page is in use: draw one frame without moving time on
+          const { clock, frameloop } = get()
+          if (frameloop === 'never') advance(clock.elapsedTime)
+          return
+        }
         // Off-screen scenes take one huge step so their cups are already full when first seen.
         // The one in view (the hero) starts its turntable from the beginning instead.
         advance(inView.current ? 1 / 60 : performance.now())
@@ -199,9 +206,68 @@ function Warmup({ composed, inView, onDone }: { composed: boolean; inView: { cur
     return () => {
       alive = false
     }
-  }, [gl, scene, camera, advance, inView, onDone])
+  }, [gl, scene, camera, advance, get, inView, rewarm, onDone])
   return null
 }
+
+/**
+ * Times the canvas in view behind the loading screen and settles on the sharpest density step
+ * that runs smoothly, so visitors don't see the quality change. Other canvases derive their
+ * step from the same measurement.
+ */
+function Calibrate({ inView, onStep }: { inView: { current: boolean }; onStep: (step: number) => void }) {
+  const get = useThree((s) => s.get)
+  useEffect(() => {
+    if (!inView.current) return
+    const run = async () => {
+      calibration.run = null // once only
+      const { gl, size, clock, advance, setDpr } = get()
+      const ctx = gl.getContext()
+      const pixel = new Uint8Array(4)
+      const frame = () => {
+        const start = performance.now()
+        advance(clock.elapsedTime) // same moment again: nothing in the scene moves
+        ctx.readPixels(0, 0, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, pixel) // waits for the GPU
+        return performance.now() - start
+      }
+      calibration.running = true
+      try {
+        let step = 0
+        for (;;) {
+          setDpr(effectiveDpr(step))
+          frame() // re-creates the buffers, so it doesn't count
+          const ms = Math.min(frame(), frame(), frame())
+          const dpr = effectiveDpr(step)
+          // even at the lowest density, going by pixel count: don't keep a slow GPU busy finding out
+          if (ms * (effectiveDpr(DPR_STEPS.length - 1) / dpr) ** 2 > TOO_SLOW_MS) {
+            useQuality.getState().downgrade()
+            return
+          }
+          const area = size.width * size.height
+          const cost = ms / ((area * dpr ** 2) / 1e6)
+          const next = nextStep(step)
+          if (ms <= TARGET_MS || next === null) {
+            onStep(step)
+            useQuality.getState().setCost(cost)
+            return
+          }
+          step = Math.max(next, stepFor(area, cost))
+          await new Promise(requestAnimationFrame) // keep the loading animation going
+        }
+      } finally {
+        calibration.running = false
+      }
+    }
+    calibration.run = run
+    return () => {
+      if (calibration.run === run) calibration.run = null
+    }
+  }, [get, inView, onStep])
+  return null
+}
+
+/** Rough cost per pixel without depth of field, relative to with it (hero vs pour on an M1). */
+const NO_DOF_COST = 0.7
 
 /**
  * Canvas that only renders while on screen (IntersectionObserver),
@@ -215,6 +281,29 @@ export function SceneCanvas({ children, className, camera, shadows = true, tone 
   // nothing can be seen behind the loading screen, so don't spend the GPU on it while shaders compile
   const loaded = useCoffeeStore((s) => s.loaded)
   const inView = useRef(false)
+
+  // sharpness: measured for the canvas in view at load, estimated from that for the others, and
+  // lowered one step at a time if the frame rate still drops
+  const cost = useQuality((s) => s.msPerMegapixel)
+  const [step, setStep] = useState(0)
+  const measured = useRef(false)
+  const onMeasured = useCallback((s: number) => {
+    measured.current = true
+    setStep(s)
+  }, [])
+  useEffect(() => {
+    const el = ref.current
+    if (cost === null || measured.current || !el) return
+    setStep(stepFor(el.clientWidth * el.clientHeight, cost * (focus ? 1 : NO_DOF_COST)))
+    // only when the measurement arrives
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cost])
+  const slower = useCallback(() => {
+    if (forced) return
+    const next = nextStep(step)
+    if (next === null) downgrade()
+    else setStep(next)
+  }, [step, downgrade])
 
   useEffect(() => {
     const el = ref.current
@@ -241,6 +330,15 @@ export function SceneCanvas({ children, className, camera, shadows = true, tone 
       warmed.current = false
     }
   }, [])
+  // switched to the light mode behind the loading screen: its shaders count as not ready yet
+  const tierSeen = useRef(low)
+  useLayoutEffect(() => {
+    if (tierSeen.current === low) return
+    tierSeen.current = low
+    if (useCoffeeStore.getState().loaded || !warmed.current) return
+    warmed.current = false
+    warmState.done--
+  }, [low])
   const onWarm = useCallback(() => {
     if (warmed.current) return
     warmed.current = true
@@ -254,7 +352,7 @@ export function SceneCanvas({ children, className, camera, shadows = true, tone 
     <div ref={ref} className={className}>
       <Canvas
         frameloop={visible && loaded ? 'always' : 'never'}
-        dpr={low ? 1 : [1, 1.75]}
+        dpr={low ? 1 : [1, DPR_STEPS[step]]}
         shadows={shadows ? 'percentage' : false}
         camera={{ position: camera?.position ?? [0, 1.6, 4.2], fov: camera?.fov ?? 35 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
@@ -268,8 +366,8 @@ export function SceneCanvas({ children, className, camera, shadows = true, tone 
         }}
       >
         <QualitySync low={low} />
-        {/* switch to the light mode for good if this device can't hold ~50 fps */}
-        {!low && visible && loaded && <PerformanceMonitor onDecline={downgrade} />}
+        {/* below 40 fps: one step less sharp, and only after the last step the light mode */}
+        {!low && visible && loaded && <PerformanceMonitor key={step} onDecline={slower} />}
         <Suspense fallback={null}>
           {/* no ambient light: the HDRI is the fill, so creases and the shadow side stay dark */}
           <directionalLight
@@ -290,7 +388,9 @@ export function SceneCanvas({ children, className, camera, shadows = true, tone 
           <Studio tone={tone} intensity={envIntensity} />
           {children}
           {effects && !low && <Effects focus={focus} />}
-          <Warmup composed={effects && !low} inView={inView} onDone={onWarm} />
+          {/* the light mode needs its own shaders, so a switch warms every canvas up again */}
+          <Warmup key={low ? 'low' : 'high'} composed={effects && !low} inView={inView} rewarm={warmed} onDone={onWarm} />
+          {effects && !low && !forced && <Calibrate inView={inView} onStep={onMeasured} />}
         </Suspense>
       </Canvas>
     </div>
