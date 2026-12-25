@@ -122,7 +122,7 @@ export function Hero() {
     <section id="top" ref={section} className="relative h-[190vh] bg-espresso">
       <div className="sticky top-0 h-screen w-full overflow-hidden">
         {/* warm glow */}
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_58%,#5a2d16_0%,#2a160c_45%,#140c07_80%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_58%,#5a2d16_0%,#2a160c_45%,var(--color-espresso)_80%)]" />
 
         {/* giant type behind the cup */}
         <h1 className="hero-title pointer-events-none absolute inset-x-0 top-[17vh] z-0 select-none text-center font-display font-semibold uppercase leading-[0.82] tracking-[-0.04em] text-crema">

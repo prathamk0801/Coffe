@@ -102,7 +102,7 @@ export function Footer() {
         onMouseMove={onMove}
         className="select-none px-2 text-center font-display text-[13.5vw] font-semibold uppercase leading-[0.85] tracking-[-0.05em] whitespace-nowrap [--mx:50%]"
         style={{
-          backgroundImage: 'radial-gradient(circle at var(--mx) 50%, #e8622c 0%, #c8894a 18%, #3a2418 42%)',
+          backgroundImage: 'radial-gradient(circle at var(--mx) 50%, var(--color-ember) 0%, var(--color-caramel) 18%, #3a2418 42%)',
           WebkitBackgroundClip: 'text',
           backgroundClip: 'text',
           color: 'transparent',

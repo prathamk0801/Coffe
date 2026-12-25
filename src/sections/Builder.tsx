@@ -70,7 +70,7 @@ export function Builder() {
       // a bean flies to the cart icon
       const r = btn.current.getBoundingClientRect()
       const bean = document.createElement('div')
-      bean.className = 'fixed z-[90] h-5 w-4 rounded-[50%] bg-[#6b3a1f] pointer-events-none'
+      bean.className = 'fixed z-[90] h-5 w-4 rounded-[50%] bg-bean pointer-events-none'
       bean.style.left = r.left + r.width / 2 + 'px'
       bean.style.top = r.top + 'px'
       document.body.appendChild(bean)
@@ -92,7 +92,7 @@ export function Builder() {
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-24 md:px-10 md:py-32 lg:grid-cols-2">
         <div className="relative order-1 max-lg:sticky max-lg:top-16 max-lg:z-10">
           <div className="lg:sticky lg:top-24">
-            <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-[radial-gradient(70%_60%_at_50%_45%,#3a2214_0%,#140c07_100%)]">
+            <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-[radial-gradient(70%_60%_at_50%_45%,#3a2214_0%,var(--color-espresso)_100%)]">
               <SceneCanvas className="h-[300px] w-full sm:h-[480px] md:h-[620px]" camera={{ position: [0, 2.4, 5.4], fov: 32 }}>
                 <BuilderScene cut={cut} />
               </SceneCanvas>

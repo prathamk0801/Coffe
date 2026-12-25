@@ -88,7 +88,7 @@ export function Menu() {
 
         <div className="mt-14 grid gap-8 lg:grid-cols-[1.25fr_1fr]">
           {/* viewer */}
-          <div className="relative overflow-hidden rounded-[2rem] bg-[radial-gradient(80%_70%_at_50%_40%,#fff8ee_0%,#e9dcc6_100%)]">
+          <div className="relative overflow-hidden rounded-[2rem] bg-[radial-gradient(80%_70%_at_50%_40%,#fff8ee_0%,var(--color-crema)_100%)]">
             <SceneCanvas className="h-[460px] w-full md:h-[600px]" camera={{ position: [0, 2.5, 5.0], fov: 32 }}>
               <Viewer />
             </SceneCanvas>
