@@ -1,13 +1,10 @@
 import { useMemo } from 'react'
 import { useLoader } from '@react-three/fiber'
 import * as THREE from 'three'
+import { WOOD_FILES } from '../lib/files'
 import { marbleMaps, noiseNormal } from './materials'
 
 type Kind = 'wood' | 'marble'
-
-const WOOD = '/assets/wood_table_001'
-
-const WOOD_FILES = [`${WOOD}_diff_1k.jpg`, `${WOOD}_rough_1k.jpg`, `${WOOD}_nor_1k.jpg`]
 
 type SurfaceMaps = { map: THREE.Texture; roughnessMap: THREE.Texture; normalMap: THREE.Texture }
 const surfaces = new Map<string, SurfaceMaps>()

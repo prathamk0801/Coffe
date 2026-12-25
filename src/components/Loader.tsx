@@ -1,26 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
-import { useProgress } from '@react-three/drei'
-
-/** Resolves once drei's loading manager has finished (HDRIs, textures), or after a timeout. */
-function assetsReady(timeout = 15000) {
-  return new Promise<void>((resolve) => {
-    const start = performance.now()
-    const check = () => {
-      const s = useProgress.getState()
-      if ((!s.active && s.total > 0 && s.loaded >= s.total) || performance.now() - start > timeout) resolve()
-      else setTimeout(check, 150)
-    }
-    setTimeout(check, 400)
-  })
-}
 import { useCoffeeStore } from '../store/useCoffeeStore'
 import { useQuality } from '../lib/quality'
 import { calibration, scenesWarm } from '../lib/warmup'
 
+/** The faces the page uses. Asked for here, so they arrive before the text that needs them is mounted. */
+const FONTS = ['600 16px "Fraunces"', 'italic 300 16px "Fraunces"', '400 16px "Inter Tight"']
+
+/** A slow font or window load must not hold the page back for longer than this. */
+const atMost = (ms: number, work: Promise<unknown>) => Promise.race([work.catch(() => undefined), new Promise<void>((r) => setTimeout(r, ms))])
+
 /**
  * Loading screen: an SVG cup fills with coffee as the progress bar.
- * Waits for fonts + window load, then pours the last few percent and lifts away.
+ * Waits for fonts, window load and the 3D scenes, then pours the last few percent and lifts away.
  */
 export function Loader() {
   const setLoaded = useCoffeeStore((s) => s.setLoaded)
@@ -41,11 +33,12 @@ export function Loader() {
     const first = gsap.to(state, { p: 82, duration: 2.1, ease: 'power2.inOut', onUpdate: render })
 
     const ready = Promise.all([
-      document.fonts?.ready ?? Promise.resolve(),
-      new Promise<void>((r) => (document.readyState === 'complete' ? r() : window.addEventListener('load', () => r(), { once: true }))),
-      new Promise<void>((r) => setTimeout(r, 1600)),
+      atMost(4000, Promise.all(FONTS.map((f) => document.fonts?.load(f)))),
+      atMost(4000, new Promise<void>((r) => (document.readyState === 'complete' ? r() : window.addEventListener('load', () => r(), { once: true })))),
+      new Promise<void>((r) => setTimeout(r, 1000)),
       // then give the 3D scenes up to 3 s to pre-compile (the rest finish in the background)
-      assetsReady()
+      import('../lib/assets')
+        .then(({ assetsReady }) => assetsReady())
         .then(() => scenesWarm(3000))
         .then(async (warm) => {
           // Pick the sharpness this GPU can hold before anything is visible. Not while shaders
@@ -62,11 +55,11 @@ export function Loader() {
     ready.then(() => {
       first.kill()
       tl = gsap.timeline()
-      tl.to(state, { p: 100, duration: 0.9, ease: 'power2.out', onUpdate: render })
-        .to('.loader-cup', { scale: 0.85, y: -20, duration: 0.5, ease: 'power3.in' }, '+=0.15')
+      tl.to(state, { p: 100, duration: 0.6, ease: 'power2.out', onUpdate: render })
+        .to('.loader-cup', { scale: 0.85, y: -20, duration: 0.4, ease: 'power3.in' }, '+=0.1')
         .to('.loader-text', { y: -40, opacity: 0, duration: 0.4, stagger: 0.05 }, '<')
         .add(() => setLoaded(true))
-        .to(root.current, { clipPath: 'inset(0 0 100% 0)', duration: 1.1, ease: 'expo.inOut' }, '<')
+        .to(root.current, { clipPath: 'inset(0 0 100% 0)', duration: 0.9, ease: 'expo.inOut' }, '<')
         .add(() => setGone(true))
     })
 

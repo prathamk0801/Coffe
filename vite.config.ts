@@ -5,13 +5,19 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
-    chunkSizeWarningLimit: 1600,
-    rollupOptions: {
+    chunkSizeWarningLimit: 800,
+    rolldownOptions: {
       output: {
-        manualChunks(id: string) {
-          if (id.includes('node_modules/three/')) return 'three'
-          if (id.includes('@react-three') || id.includes('three-stdlib')) return 'r3f'
-          if (id.includes('node_modules/gsap')) return 'gsap'
+        // The rest is split by the dynamic imports in App.tsx (loading screen / page / effects).
+        // Libraries get their own files so an edit to the site doesn't make visitors download them
+        // again. Not recursively: that would pull React into the 3D file, and the loading screen
+        // would have to wait for it.
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [
+            { name: 'react', test: /node_modules\/(react|react-dom|scheduler)\// },
+            { name: 'three', test: /node_modules\/three\// },
+          ],
         },
       },
     },

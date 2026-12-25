@@ -47,10 +47,13 @@ Each `SceneCanvas` (in `src/three/SceneCanvas.tsx`) renders only while it is on 
 - **Two quality modes** (`src/lib/quality.ts`). Integrated and older GPUs (Intel HD/UHD, mobile chips), phones and CPUs with 4 threads or fewer start in *light* mode. Light mode renders at 1× pixel density, drops the cast-shadow maps (the soft contact shadows stay), renders contact shadows and glass refraction at lower resolution, and freezes the film grain. Force a mode with `?quality=low` or `?quality=high`.
 - **Adaptive sharpness:** in the full mode, a short speed test behind the loading screen picks the pixel density (1.75×, 1.5×, 1.25× or 1×) this GPU can hold with every effect on. Below 40 fps later on, a canvas drops one step at a time; light mode is the last resort.
 - **Warm-up:** while the loading screen is up, every canvas compiles its shaders and renders one frame (`src/lib/warmup.ts`). Otherwise each section froze for up to 1.4 s the first time it scrolled into view.
+- **Loading in stages:** the first bundle holds only the loading screen; three.js and the page (`src/Site.tsx`) download behind it. The post-processing effects (`src/three/Effects.tsx`) are a separate file that light mode never downloads, and the mood section's own HDRI is fetched after the page is revealed.
 - **Edge fades are done in WebGL** (`src/three/EdgeFade.tsx`), not with a CSS `mask-image` on the canvas. The CSS mask halved the frame rate on integrated GPUs.
 - **Benchmark** on an Intel HD Graphics 530 (2015 integrated GPU) at 1440×900: every section runs at 50–60 fps, and scrolling into a section causes no visible freeze.
-- **Benchmark scripts:** `node bench/perf.mjs <url> [auto|high|low]` measures FPS, draw calls and load time per section. `node bench/visual.mjs` takes repeatable screenshots of every scene and compares two builds. Both need `npx playwright install chromium` once.
+- **Benchmark scripts:** `node bench/perf.mjs <url> [auto|high|low]` measures FPS, draw calls and load time per section. `node bench/load.mjs <url> [desktop|phone]` measures first paint, time to reveal and download size. `node bench/visual.mjs` takes repeatable screenshots of every scene and compares two builds. All need `npx playwright install chromium` once.
 - **Testing speed:** check performance with `npm run build && npm run preview`. `npm run dev` runs React in development mode and is noticeably slower.
 
 ### Asset credits
 HDRIs `studio_small_09` and `brown_photostudio_02`, and texture `wood_table_001`, from [Poly Haven](https://polyhaven.com) (CC0).
+
+Fonts [Fraunces](https://github.com/undercasetype/Fraunces) and [Inter Tight](https://github.com/googlefonts/inter-gf-tight) are self-hosted from `src/assets/fonts` (SIL Open Font License 1.1).
