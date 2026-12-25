@@ -2,7 +2,8 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { motion } from '../lib/motion'
-import { beanGeometry, easeInOut, range } from './shared'
+import { easeInOut, range } from '../lib/math'
+import { beanGeometry } from './shared'
 import { M } from './materials'
 
 const ROASTS = ['#6b3a1f', '#5a2f18', '#4a2613', '#71402a', '#3f2011']

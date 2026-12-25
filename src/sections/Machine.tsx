@@ -6,7 +6,10 @@ import clsx from 'clsx'
 import { SceneCanvas } from '../three/SceneCanvas'
 import { GroundShadow } from '../three/GroundShadow'
 import { Tabletop } from '../three/Surfaces'
-import { EspressoMachine, hotspotScreen, STEAM_END } from '../three/EspressoMachine'
+import { EspressoMachine } from '../three/EspressoMachine'
+import { hotspotScreen } from '../three/machine/hotspots'
+import { STEAM_END } from '../three/machine/layout'
+import { clamp01, smooth } from '../lib/math'
 import { MACHINE } from '../content/text'
 import { machineProgress, useCoffeeStore, type MachineMode } from '../store/useCoffeeStore'
 import { motion } from '../lib/motion'
@@ -14,9 +17,6 @@ import { pointer } from '../lib/pointer'
 import { Reveal, SectionLabel } from '../components/Ui'
 
 const STEPS = MACHINE.steps
-
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
-const smooth = (v: number) => v * v * (3 - 2 * v)
 
 /** Progress 0..1 of the running step, updated every animation frame. */
 function useRunProgress() {

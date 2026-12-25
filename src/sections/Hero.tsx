@@ -14,7 +14,7 @@ import { motion } from '../lib/motion'
 import { pointer } from '../lib/pointer'
 import { gsap, scrollToId } from '../lib/scroll'
 import { scrollState, useCoffeeStore } from '../store/useCoffeeStore'
-import { range } from '../three/shared'
+import { range } from '../lib/math'
 import { calibration } from '../lib/warmup'
 
 const latte = drinkById('latte').recipe

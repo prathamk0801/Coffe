@@ -28,12 +28,18 @@ The cursor is a coffee bean on mouse devices.
 ## Structure
 ```
 src/
-  three/      Drink (layers, clipping, art, ice), Steam, Beans, Kettle, CoffeeBag, EspressoMachine, SceneCanvas, shaders
+  content/    what the site says and sells: café details and hours, menu and prices, bags, section text
   sections/   page sections
   components/ Loader, Cursor, Nav, UI helpers
+  three/      SceneCanvas, Drink (layers, clipping, art, ice), Steam, Beans, Kettle, shaders
+    machine/  parts of EspressoMachine: layout, geometry, textures, grinder
+    bag/      what is printed on the coffee bags
   store/      Zustand store (+ non-reactive scrollState for render loops)
-  lib/        drink recipes, Lenis/GSAP setup, pointer tracking
+  lib/        drink recipes, quality, Lenis/GSAP setup, pointer tracking, maths
+tests/        unit tests (*.test.ts) and browser tests (*.spec.ts)
 ```
+
+**To change something:** opening hours, address, phone and links are in `src/content/cafe.ts`, drinks and prices in `menu.ts`, coffee bags in `bags.ts`, headlines and copy in `text.ts`. The brand's colours are at the top of `src/index.css`.
 
 Each `SceneCanvas` (in `src/three/SceneCanvas.tsx`) renders only while it is on screen (IntersectionObserver), so six canvases cost about as much as one or two.
 

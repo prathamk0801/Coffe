@@ -1,4 +1,5 @@
 import type { Art } from '../lib/drinks'
+import { easeOut, range } from '../lib/math'
 
 export interface TopSpec {
   art: Art
@@ -22,10 +23,6 @@ const S = 512
 const C = S / 2
 const MILK_HI = '#fffaf2'
 const MILK_LO = '#f1e4cf'
-const clamp = (v: number) => Math.min(1, Math.max(0, v))
-const range = (v: number, a: number, b: number) => clamp((v - a) / (b - a))
-const eo = (t: number) => 1 - Math.pow(1 - t, 3)
-
 function rand(seed: number) {
   let s = seed
   return () => {
@@ -272,8 +269,8 @@ function pullThrough(a: Art2, x0: number, y0: number, mx: number, my: number, x1
 /* ------------------------------------------------------------------ */
 function drawHeartArt(a: Art2, p: number) {
   const { ctx } = a
-  const grow = eo(range(p, 0, 0.55))
-  const morph = eo(range(p, 0.45, 0.9))
+  const grow = easeOut(range(p, 0, 0.55))
+  const morph = easeOut(range(p, 0.45, 0.9))
   if (grow < 0.01) return
   const cx = C
   const cy = C + 6
@@ -297,7 +294,7 @@ function drawHeartArt(a: Art2, p: number) {
   ctx.restore()
 
   // the stroke the pitcher draws through the middle on its way out
-  pullThrough(a, cx, cy - k * 9.5, cx + 2, cy, cx, cy + k * 15.5, 4.5, 1.2, eo(range(p, 0.82, 1)))
+  pullThrough(a, cx, cy - k * 9.5, cx + 2, cy, cx, cy + k * 15.5, 4.5, 1.2, easeOut(range(p, 0.82, 1)))
 }
 
 /* ------------------------------------------------------------------ */
@@ -309,7 +306,7 @@ function drawRosetta(a: Art2, p: number) {
   const cy = C + 14
 
   // 1. the wing: a wide milk base whose ripples wrap the near side
-  const wing = eo(range(p, 0, 0.42))
+  const wing = easeOut(range(p, 0, 0.42))
   if (wing > 0.01) {
     ctx.save()
     ctx.translate(cx, cy + 40)
@@ -348,7 +345,7 @@ function drawRosetta(a: Art2, p: number) {
   const N = 8
   const stemX = (y: number) => cx + 14 * Math.sin((cy + 90 - y) / 110)
   for (let i = 0; i < N; i++) {
-    const t = eo(range(p, 0.3 + i * 0.06, 0.46 + i * 0.06))
+    const t = easeOut(range(p, 0.3 + i * 0.06, 0.46 + i * 0.06))
     if (t <= 0) continue
     const y = cy + 78 - i * 27
     const x = stemX(y)
@@ -368,14 +365,14 @@ function drawRosetta(a: Art2, p: number) {
     [cy - 176, 1.45],
   ]
   hearts.forEach(([y, k], i) => {
-    const t = eo(range(p, 0.74 + i * 0.06, 0.88 + i * 0.06))
+    const t = easeOut(range(p, 0.74 + i * 0.06, 0.88 + i * 0.06))
     if (t <= 0) return
     heartPath(ctx, stemX(y) + 4, y, k * t, 1)
     fillMilk(a, 8)
   })
 
   // 4. pull-through from the near edge of the wing up into the last heart
-  pullThrough(a, stemX(cy + 104), cy + 104, stemX(cy - 40) - 6, cy - 40, stemX(cy - 170) + 4, cy - 170, 3.2, 1.3, eo(range(p, 0.86, 1)))
+  pullThrough(a, stemX(cy + 104), cy + 104, stemX(cy - 40) - 6, cy - 40, stemX(cy - 170) + 4, cy - 170, 3.2, 1.3, easeOut(range(p, 0.86, 1)))
 }
 
 /* ------------------------------------------------------------------ */
@@ -391,7 +388,7 @@ function drawTulip(a: Art2, p: number) {
     { y: 118, r: 50 },
   ]
   blobs.forEach((b, i) => {
-    const t = eo(range(p, i * 0.2, i * 0.2 + 0.3))
+    const t = easeOut(range(p, i * 0.2, i * 0.2 + 0.3))
     if (t <= 0) return
     ctx.beginPath()
     ctx.ellipse(cx, b.y, b.r * t, b.r * 0.7 * t, 0, 0, Math.PI * 2)
@@ -410,7 +407,7 @@ function drawTulip(a: Art2, p: number) {
     }
     ctx.restore()
   })
-  pullThrough(a, cx, 94, cx + 3, 250, cx, 428, 1.5, 4.5, eo(range(p, 0.82, 1)))
+  pullThrough(a, cx, 94, cx + 3, 250, cx, 428, 1.5, 4.5, easeOut(range(p, 0.82, 1)))
 }
 
 export const TOP_SIZE = S
