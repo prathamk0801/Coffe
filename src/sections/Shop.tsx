@@ -38,7 +38,7 @@ export function Shop() {
 
           <div className="mt-12 rounded-[2rem] border border-white/10 bg-white/[0.03] p-6 backdrop-blur md:p-8">
             <div className="si flex items-center gap-2">
-              {bag === 0 && <span className="rounded-full bg-ember px-3 py-1 text-[10px] font-bold uppercase tracking-widest">Best seller</span>}
+              {bag === 0 && <span className="rounded-full bg-ember px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-espresso">Best seller</span>}
               <span className="flex items-center gap-1 text-xs text-crema/70">
                 {Array.from({ length: 5 }).map((_, i) => (
                   <Star key={i} className="h-3 w-3 fill-caramel text-caramel" />
@@ -85,6 +85,7 @@ export function Shop() {
                   key={b.name}
                   onClick={() => setBag(i)}
                   aria-label={b.name}
+                  aria-pressed={i === bag}
                   className={clsx('h-9 w-9 rounded-full border-2 transition-transform', i === bag ? 'scale-110 border-cream' : 'border-transparent opacity-70 hover:opacity-100')}
                   style={{ background: b.color }}
                 />
@@ -103,7 +104,7 @@ export function Shop() {
             <GroundShadow position={[0, -1.115, 0]} opacity={0.5} scale={2.4} blur={2.4} far={2} />
             <EdgeFade shape="bottom" size={0.2} />
           </SceneCanvas>
-          <div className="pointer-events-none absolute top-4 left-1/2 flex -translate-x-1/2 items-center gap-2 text-[11px] uppercase tracking-[0.25em] text-crema/50">
+          <div className="pointer-events-none absolute top-4 left-1/2 flex -translate-x-1/2 items-center gap-2 text-[11px] uppercase tracking-[0.25em] text-crema/60">
             <Hand className="h-3.5 w-3.5" /> Drag to spin
           </div>
         </div>

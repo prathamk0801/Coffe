@@ -66,11 +66,21 @@ Each `SceneCanvas` (in `src/three/SceneCanvas.tsx`) renders only while it is on 
 - **Touch:** swiping up or down on a scene scrolls the page, swiping sideways turns the model.
 - **Error reports** all go through `src/lib/report.ts`, which only writes to the console until a tracking service is added there.
 
+## Before going live
+In `src/content/cafe.ts`:
+1. Set `url` to the site's address. Link previews (WhatsApp, Instagram and others) need it, and the build then adds a sitemap.
+2. Put in the real address, phone, email and links, then set `placeholder` to `false`. From then on search engines get the café's details and hours.
+
+The host has to serve `404.html` for unknown addresses; most static hosts do so by themselves. The link preview picture is `public/share.jpg` (1200×630).
+
 ## Checks
 ```bash
 npm run check      # types, lint (oxlint) and unit tests
 npm run test:e2e   # browser tests against a production build, about 30 s
+npm run size       # download sizes of the last build against their limits
 ```
+GitHub runs all of them on every push and pull request (`.github/workflows/ci.yml`).
+
 Linting uses oxlint because typescript-eslint doesn't support TypeScript 7 yet. The browser tests need `npx playwright install chromium` once.
 
 ### Asset credits

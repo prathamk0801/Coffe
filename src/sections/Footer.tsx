@@ -54,8 +54,8 @@ export function Footer() {
               <br /> {FOOTER.subtitle}
             </h3>
             <form onSubmit={(e) => e.preventDefault()} className="mt-8 flex max-w-sm items-center rounded-full border border-white/15 p-1.5 focus-within:border-caramel">
-              <input type="email" required placeholder={FOOTER.newsletter} className="min-w-0 flex-1 bg-transparent px-4 text-sm outline-none placeholder:text-crema/40" />
-              <button className="grid h-10 w-10 place-items-center rounded-full bg-ember transition-transform hover:rotate-45" aria-label="Subscribe">
+              <input type="email" aria-label="Your email address" required placeholder={FOOTER.newsletter} className="min-w-0 flex-1 bg-transparent px-4 text-sm outline-none placeholder:text-crema/60" />
+              <button className="grid h-10 w-10 place-items-center rounded-full bg-ember text-espresso transition-transform hover:rotate-45" aria-label="Subscribe">
                 <ArrowUpRight className="h-4 w-4" />
               </button>
             </form>
@@ -111,7 +111,7 @@ export function Footer() {
         Velvet<em className="font-light">crema</em>
       </div>
 
-      <div className="mx-auto flex max-w-7xl flex-col justify-between gap-2 px-5 py-6 text-xs text-crema/40 md:flex-row md:px-10">
+      <div className="mx-auto flex max-w-7xl flex-col justify-between gap-2 px-5 py-6 text-xs text-crema/60 md:flex-row md:px-10">
         <span>© {new Date().getFullYear()} {CAFE.name} Coffee House. {FOOTER.credit}</span>
         <span>{FOOTER.signOff}</span>
       </div>
@@ -122,7 +122,7 @@ export function Footer() {
 function FooterCol({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="mb-4 text-[11px] font-semibold uppercase tracking-[0.3em] text-crema/50">{title}</div>
+      <div className="mb-4 text-[11px] font-semibold uppercase tracking-[0.3em] text-crema/60">{title}</div>
       <ul className="space-y-3 text-sm text-crema/85">{children}</ul>
     </div>
   )

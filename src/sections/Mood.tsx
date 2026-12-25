@@ -175,6 +175,7 @@ export function Mood() {
                 <button
                   key={w}
                   onClick={() => setWeather(w)}
+                  aria-pressed={active}
                   className={clsx(
                     'flex flex-col items-center gap-2 rounded-2xl border py-5 transition-all',
                     active ? 'border-current bg-current/10 scale-105' : 'border-current/20 hover:border-current/60',

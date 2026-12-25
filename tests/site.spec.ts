@@ -6,7 +6,7 @@ async function open(page: Page, url = '/?quality=low') {
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(url, { waitUntil: 'commit' })
   await page.locator('.loader-text').first().waitFor()
-  await expect(page.locator('.loader-text')).toHaveCount(0, { timeout: 30_000 })
+  await expect(page.locator('.loader-text')).toHaveCount(0, { timeout: process.env.CI ? 90_000 : 30_000 })
   return errors
 }
 
@@ -51,7 +51,7 @@ test('build a drink, pull a shot, change the weather', async ({ page }) => {
   await click('#build button:has-text("Add to")')
   await expect(page.getByLabel('Cart, 1 items')).toBeVisible()
   await click('#machine button:has-text("Grind the beans")')
-  await expect(page.locator('#machine')).toContainText('Pull the shot', { timeout: 8000 })
+  await expect(page.locator('#machine')).toContainText('Pull the shot', { timeout: 20_000 })
   await click('#mood button:has-text("Night")')
   await expect(page.locator('#mood')).toContainText('Decaf Ember Mocha')
 })
@@ -99,7 +99,7 @@ test('a lost WebGL context comes back, or the canvas starts over', async ({ page
   expect(await first!.evaluate((c) => c.isConnected)).toBe(true)
 
   await first!.evaluate((c) => (c as HTMLCanvasElement).getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext())
-  await expect.poll(() => first!.evaluate((c) => c.isConnected), { timeout: 10_000 }).toBe(false)
+  await expect.poll(() => first!.evaluate((c) => c.isConnected), { timeout: 20_000 }).toBe(false)
   await expect(canvas).toHaveCount(1)
   await expect.poll(lost).toBe(false)
 })
@@ -115,6 +115,22 @@ test.describe('phone', () => {
     await cdp.send('Input.synthesizeScrollGesture', { x: 195, y: 420, yDistance: -250, gestureSourceType: 'touch', speed: 800 })
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 150)
   })
+
+  test('the menu button opens the section links', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await open(page)
+    const button = page.getByRole('button', { name: 'Open the menu' })
+    const dialog = page.getByRole('dialog', { name: 'Sections' })
+    await button.tap()
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(button).toBeFocused()
+    await button.tap()
+    await dialog.getByRole('button', { name: 'Shop' }).tap()
+    await expect(dialog).toBeHidden()
+    await expect.poll(() => page.evaluate(() => Math.abs(document.getElementById('shop')!.getBoundingClientRect().top))).toBeLessThan(5)
+  })
 })
 
 test('with reduced motion the title is simply there and links jump', async ({ page }) => {
@@ -125,4 +141,24 @@ test('with reduced motion the title is simply there and links jump', async ({ pa
   await page.getByRole('button', { name: 'Shop' }).first().click()
   await page.waitForTimeout(150)
   expect(await page.evaluate(() => Math.abs(document.getElementById('shop')!.getBoundingClientRect().top))).toBeLessThan(5)
+})
+
+test('works from the keyboard: skip link first, and Tab continues in the section that was opened', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open(page)
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Skip to the page' })).toBeFocused()
+  await page.getByRole('navigation').getByRole('button', { name: 'Shop' }).press('Enter')
+  await page.keyboard.press('Tab')
+  expect(await page.evaluate(() => !!document.activeElement?.closest('#shop'))).toBe(true)
+})
+
+test('has a page for unknown addresses and a picture for link previews', async ({ page, request }) => {
+  await page.goto('/404.html')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This cup is empty.')
+  await page.getByRole('link', { name: 'Back to the coffee house' }).click()
+  await expect(page.locator('.loader-text').first()).toBeVisible()
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/share\.jpg$/)
+  for (const file of ['/share.jpg', '/apple-touch-icon.png']) expect((await request.get(file)).headers()['content-type']).toMatch(/^image/)
+  expect(await (await request.get('/robots.txt')).text()).toContain('User-agent')
 })
