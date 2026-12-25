@@ -115,6 +115,22 @@ test.describe('phone', () => {
     await cdp.send('Input.synthesizeScrollGesture', { x: 195, y: 420, yDistance: -250, gestureSourceType: 'touch', speed: 800 })
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 150)
   })
+
+  test('the menu button opens the section links', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await open(page)
+    const button = page.getByRole('button', { name: 'Open the menu' })
+    const dialog = page.getByRole('dialog', { name: 'Sections' })
+    await button.tap()
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(button).toBeFocused()
+    await button.tap()
+    await dialog.getByRole('button', { name: 'Shop' }).tap()
+    await expect(dialog).toBeHidden()
+    await expect.poll(() => page.evaluate(() => Math.abs(document.getElementById('shop')!.getBoundingClientRect().top))).toBeLessThan(5)
+  })
 })
 
 test('with reduced motion the title is simply there and links jump', async ({ page }) => {
@@ -125,6 +141,16 @@ test('with reduced motion the title is simply there and links jump', async ({ pa
   await page.getByRole('button', { name: 'Shop' }).first().click()
   await page.waitForTimeout(150)
   expect(await page.evaluate(() => Math.abs(document.getElementById('shop')!.getBoundingClientRect().top))).toBeLessThan(5)
+})
+
+test('works from the keyboard: skip link first, and Tab continues in the section that was opened', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open(page)
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Skip to the page' })).toBeFocused()
+  await page.getByRole('navigation').getByRole('button', { name: 'Shop' }).press('Enter')
+  await page.keyboard.press('Tab')
+  expect(await page.evaluate(() => !!document.activeElement?.closest('#shop'))).toBe(true)
 })
 
 test('has a page for unknown addresses and a picture for link previews', async ({ page, request }) => {

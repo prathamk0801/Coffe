@@ -139,6 +139,7 @@ export function Builder() {
                   <button
                     key={k}
                     onClick={() => setBuild('size', k)}
+                    aria-pressed={build.size === k}
                     className={clsx(
                       'flex flex-col items-center gap-1 rounded-2xl border py-4 transition-all',
                       build.size === k ? 'border-caramel bg-caramel/15' : 'border-white/10 hover:border-white/30',
@@ -148,7 +149,7 @@ export function Builder() {
                       <path d="M4 6h14l-1.6 13a2 2 0 0 1-2 1.8H7.6a2 2 0 0 1-2-1.8z" fill="currentColor" opacity="0.85" />
                     </svg>
                     <span className="text-sm font-semibold">{SIZES[k].label}</span>
-                    <span className="text-[11px] text-crema/50">{SIZES[k].oz}</span>
+                    <span className="text-[11px] text-crema/60">{SIZES[k].oz}</span>
                   </button>
                 ))}
               </div>
@@ -160,7 +161,7 @@ export function Builder() {
                   <Chip key={k} active={build.milk === k} onClick={() => setBuild('milk', k)}>
                     <span className="h-3 w-3 rounded-full ring-1 ring-white/30" style={{ background: MILKS[k].color }} />
                     {MILKS[k].label}
-                    {MILKS[k].price > 0 && <span className="opacity-60">+{MILKS[k].price.toFixed(1)}</span>}
+                    {MILKS[k].price > 0 && <span className="opacity-80">+{MILKS[k].price.toFixed(1)}</span>}
                   </Chip>
                 ))}
               </div>
@@ -187,7 +188,7 @@ export function Builder() {
                   >
                     <Minus className="h-4 w-4" />
                   </button>
-                  <div className="flex gap-1.5">
+                  <div className="flex gap-1.5" role="img" aria-label={`${build.sugar} of 4 sugar cubes`}>
                     {Array.from({ length: 4 }).map((_, i) => (
                       <span
                         key={i}
@@ -211,9 +212,10 @@ export function Builder() {
                     <button
                       key={String(iced)}
                       onClick={() => setBuild('ice', iced)}
+                      aria-pressed={build.ice === iced}
                       className={clsx(
                         'flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all',
-                        build.ice === iced ? (iced ? 'bg-sky-200 text-espresso' : 'bg-ember text-cream') : 'text-crema/70',
+                        build.ice === iced ? (iced ? 'bg-sky-200 text-espresso' : 'bg-ember text-espresso') : 'text-crema/70',
                       )}
                     >
                       {iced ? <Snowflake className="h-4 w-4" /> : <Flame className="h-4 w-4" />}
@@ -245,7 +247,7 @@ export function Builder() {
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="mb-3 text-[11px] font-semibold uppercase tracking-[0.3em] text-crema/50">{label}</div>
+      <div className="mb-3 text-[11px] font-semibold uppercase tracking-[0.3em] text-crema/60">{label}</div>
       {children}
     </div>
   )

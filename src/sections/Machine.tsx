@@ -174,7 +174,7 @@ function Hotspots() {
                 className={clsx(
                   'relative grid h-9 w-9 place-items-center rounded-full text-xs font-semibold shadow-[0_6px_20px_rgba(0,0,0,0.4)] transition-colors',
                   !hidden && 'pointer-events-auto',
-                  isNext ? 'bg-ember text-cream' : isDone ? 'bg-cream text-espresso' : 'bg-espresso/70 text-cream/70 ring-1 ring-cream/30 backdrop-blur',
+                  isNext ? 'bg-ember text-espresso' : isDone ? 'bg-cream text-espresso' : 'bg-espresso/70 text-cream/70 ring-1 ring-cream/30 backdrop-blur',
                 )}
               >
                 {isNext && <span className="absolute inset-0 animate-ping rounded-full bg-ember/50" />}
@@ -210,7 +210,7 @@ function StageHud() {
   const done = step >= 3
   const pouring = mode === 'steaming' && p >= STEAM_END
   return (
-    <div className="pointer-events-none absolute left-4 top-4 flex items-center gap-2 rounded-full bg-cream/10 px-3.5 py-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-cream ring-1 ring-cream/15 backdrop-blur-md md:left-6 md:top-6">
+    <div role="status" className="pointer-events-none absolute left-4 top-4 flex items-center gap-2 rounded-full bg-cream/10 px-3.5 py-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-cream ring-1 ring-cream/15 backdrop-blur-md md:left-6 md:top-6">
       <span className={clsx('h-1.5 w-1.5 rounded-full', mode === 'idle' ? (done ? 'bg-green-400' : 'bg-crema') : 'animate-pulse bg-ember')} />
       {done ? 'Cortado ready' : `Step ${step + 1} of 3 · ${pouring ? 'Pour' : STEPS[step].title}`}
     </div>
@@ -234,13 +234,13 @@ function Readouts() {
     <div className="mt-6 grid grid-cols-4 divide-x divide-espresso/10 rounded-2xl bg-espresso/[0.04] py-3 ring-1 ring-espresso/10">
       {cells.map((c) => (
         <div key={c.label} className="px-3 md:px-4">
-          <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-espresso/45">
+          <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-espresso/65">
             {c.label}
             {c.live && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ember" />}
           </div>
           <div className={clsx('mt-1 font-display text-2xl tabular-nums transition-colors', c.live ? 'text-ember' : 'text-espresso')}>
             {c.value}
-            <span className="ml-0.5 font-sans text-[11px] text-espresso/45">{c.unit}</span>
+            <span className="ml-0.5 font-sans text-[11px] text-espresso/65">{c.unit}</span>
           </div>
         </div>
       ))}
@@ -270,7 +270,7 @@ function Panel() {
         <h3 className="font-display text-2xl font-light">
           Today’s <em>cortado</em>
         </h3>
-        <span className="text-xs tabular-nums text-espresso/50">18 g → 36 g · 1:2</span>
+        <span className="text-xs tabular-nums text-espresso/65">18 g → 36 g · 1:2</span>
       </div>
 
       <ol className="mt-7 flex-1">
@@ -289,16 +289,16 @@ function Panel() {
               <span
                 className={clsx(
                   'relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-semibold transition-colors duration-500',
-                  isDone ? 'bg-espresso text-cream' : isCurrent ? 'bg-ember text-cream' : 'bg-transparent text-espresso/40 ring-1 ring-espresso/20',
+                  isDone ? 'bg-espresso text-cream' : isCurrent ? 'bg-ember text-espresso' : 'bg-transparent text-espresso/65 ring-1 ring-espresso/20',
                 )}
               >
                 {isDone ? <Check className="h-4 w-4" strokeWidth={2.6} /> : i + 1}
                 {isCurrent && !running && <span className="absolute inset-0 animate-ping rounded-full bg-ember/40" />}
               </span>
-              <div className={clsx('min-w-0 flex-1 pt-1.5 transition-opacity duration-500', !isDone && !isCurrent && 'opacity-45')}>
+              <div className={clsx('min-w-0 flex-1 pt-1.5 transition-opacity duration-500', !isDone && !isCurrent && 'opacity-80')}>
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="text-lg font-semibold leading-none">{s.title}</span>
-                  <span className="text-xs tabular-nums text-espresso/55">{s.spec}</span>
+                  <span className="text-xs tabular-nums text-espresso/80">{s.spec}</span>
                 </div>
                 <div className={clsx('grid transition-[grid-template-rows] duration-500', isCurrent ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
                   <p className="overflow-hidden text-sm leading-relaxed text-espresso/65">
@@ -349,7 +349,7 @@ function Panel() {
         </span>
       </button>
 
-      <p className="mt-4 text-center text-xs text-espresso/50">
+      <p className="mt-4 text-center text-xs text-espresso/65">
         Cups made this visit: <b className="font-display text-sm italic text-espresso">{shots}</b>
       </p>
     </div>

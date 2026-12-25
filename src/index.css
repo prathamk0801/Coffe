@@ -50,6 +50,13 @@ body {
   body.has-bean-cursor, body.has-bean-cursor * { cursor: none !important; }
 }
 
+/* keyboard focus: a light ring with a dark edge, so it shows on every background */
+:focus-visible { outline: 2px solid var(--color-cream); outline-offset: 2px; box-shadow: 0 0 0 2px var(--color-espresso), 0 0 0 6px var(--color-espresso); }
+[tabindex="-1"]:focus-visible, input:focus-visible { outline: none; box-shadow: none; }
+
+/* the bean cursor can't be drawn above an open dialog */
+body.has-bean-cursor dialog, body.has-bean-cursor dialog * { cursor: auto !important; }
+
 ::selection { background: var(--color-ember); color: var(--color-cream); }
 
 .grain::after {
@@ -90,3 +97,4 @@ body {
 @keyframes fadeIn { from { opacity: 0; transform: translate(-100%, -50%) translateX(-8px) } to { opacity: 1 } }
 @keyframes rise { from { opacity: 0; transform: translateY(24px) } to { opacity: 1; transform: none } }
 @keyframes pop { 0% { transform: scale(.4) } 60% { transform: scale(1.35) } 100% { transform: scale(1) } }
+@keyframes appear { from { opacity: 0 } }

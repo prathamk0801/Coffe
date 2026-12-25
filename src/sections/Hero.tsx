@@ -149,7 +149,7 @@ export function Hero() {
               <div className="hero-fade pointer-events-auto mt-6 flex flex-wrap gap-3">
                 <button
                   onClick={() => scrollToId('menu')}
-                  className="group flex items-center gap-2 rounded-full bg-ember px-6 py-3 text-sm font-semibold text-cream transition-transform hover:scale-105"
+                  className="group flex items-center gap-2 rounded-full bg-ember px-6 py-3 text-sm font-semibold text-espresso transition-transform hover:scale-105"
                 >
                   {HERO.menuButton} <ArrowUpRight className="h-4 w-4 transition-transform group-hover:rotate-45" />
                 </button>

@@ -70,7 +70,7 @@ export function Menu() {
     <section id="menu" className="relative bg-cream text-espresso">
       <Marquee
         items={MENU.map((m) => m.name).concat(MENU_TEXT.alsoServed)}
-        className="-rotate-1 bg-ember py-4 font-display text-3xl italic text-cream md:text-5xl"
+        className="-rotate-1 bg-ember py-4 font-display text-3xl italic text-espresso md:text-5xl"
       />
 
       <div className="mx-auto max-w-7xl px-5 py-24 md:px-10 md:py-32">
@@ -98,6 +98,7 @@ export function Menu() {
             <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 gap-2 rounded-full bg-espresso p-1.5 text-cream shadow-xl">
               <button
                 onClick={toggleCutaway}
+                aria-pressed={cutaway}
                 className={clsx('flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors', cutaway ? 'bg-caramel text-espresso' : 'hover:bg-white/10')}
               >
                 <Layers className="h-4 w-4" /> {cutaway ? 'Close section' : 'Cross-section'}
@@ -120,6 +121,7 @@ export function Menu() {
                 <button
                   key={m.id}
                   onClick={() => setDrink(m.id)}
+                  aria-pressed={active}
                   className={clsx(
                     'group relative overflow-hidden rounded-3xl border p-5 text-left transition-all duration-500',
                     active ? 'border-espresso bg-espresso text-cream' : 'border-espresso/15 hover:border-espresso/50',
@@ -127,7 +129,7 @@ export function Menu() {
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-baseline gap-3">
-                      <span className="font-display text-sm italic opacity-50">0{i + 1}</span>
+                      <span className="font-display text-sm italic opacity-65">0{i + 1}</span>
                       <span className="font-display text-2xl md:text-3xl">{m.name}</span>
                     </div>
                     <span className="font-display text-2xl italic">${m.price.toFixed(2)}</span>

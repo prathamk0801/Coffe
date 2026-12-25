@@ -32,9 +32,12 @@ export default function Site() {
 
   return (
     <>
+      <a href="#content" className="sr-only z-[70] rounded-full bg-cream px-5 py-3 text-sm font-semibold text-espresso focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:px-5 focus:py-3">
+        Skip to the page
+      </a>
       <Cursor />
       <Nav />
-      <main>
+      <main id="content" tabIndex={-1}>
         <Hero />
         <Pour />
         <Menu />
