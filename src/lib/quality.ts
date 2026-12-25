@@ -2,6 +2,25 @@ import { create } from 'zustand'
 
 export type Tier = 'high' | 'low'
 
+/** Name of the GPU, or null if this browser can't do WebGL 2 at all. */
+function probeGpu(): string | null {
+  if (typeof window === 'undefined') return ''
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2')
+    if (!gl) return null
+    const ext = gl.getExtension('WEBGL_debug_renderer_info')
+    const name = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return name
+  } catch {
+    return null
+  }
+}
+const gpu = probeGpu()
+
+/** false: the page shows a drawing in place of every 3D scene */
+export const webgl = gpu !== null
+
 /**
  * Rough first guess at what the GPU can handle, before anything renders.
  * Integrated / older / software GPUs, phones and low core counts start on 'low'.
@@ -9,21 +28,12 @@ export type Tier = 'high' | 'low'
  */
 function detectTier(): Tier {
   if (typeof window === 'undefined') return 'high'
+  if (gpu === null) return 'low'
   const forced = new URLSearchParams(window.location.search).get('quality')
   if (forced === 'low' || forced === 'high') return forced
   if (window.matchMedia('(max-width: 767px)').matches) return 'low'
   if ((navigator.hardwareConcurrency ?? 8) <= 4) return 'low'
-  try {
-    const gl = document.createElement('canvas').getContext('webgl2')
-    if (gl) {
-      const ext = gl.getExtension('WEBGL_debug_renderer_info')
-      const renderer = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
-      gl.getExtension('WEBGL_lose_context')?.loseContext()
-      if (/swiftshader|llvmpipe|software|microsoft basic|intel.*(hd|uhd)|mali|adreno|powervr|apple gpu/i.test(renderer)) return 'low'
-    }
-  } catch {
-    return 'low'
-  }
+  if (/swiftshader|llvmpipe|software|microsoft basic|intel.*(hd|uhd)|mali|adreno|powervr|apple gpu/i.test(gpu)) return 'low'
   return 'high'
 }
 

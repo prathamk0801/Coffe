@@ -12,6 +12,7 @@ import { Drink } from '../three/Drink'
 import { MILKS, SIZES, SYRUPS, kcalOf, priceOf, recipeFromBuild } from '../lib/drinks'
 import { useCoffeeStore, type Milk, type Size, type Syrup } from '../store/useCoffeeStore'
 import { Chip, Reveal, SectionLabel } from '../components/Ui'
+import { motion } from '../lib/motion'
 import { gsap } from '../lib/scroll'
 
 function BuilderScene({ cut }: { cut: boolean }) {
@@ -24,7 +25,7 @@ function BuilderScene({ cut }: { cut: boolean }) {
     if (!g.current) return
     const s = THREE.MathUtils.damp(g.current.scale.x, target, 6, dt)
     g.current.scale.setScalar(s)
-    if (!cut) g.current.rotation.y += dt * 0.25
+    if (!cut) g.current.rotation.y += motion.reduced ? 0 : dt * 0.25
     else g.current.rotation.y = THREE.MathUtils.damp(g.current.rotation.y, Math.round(g.current.rotation.y / (Math.PI * 2)) * Math.PI * 2, 4, dt)
     void state
   })
@@ -63,7 +64,7 @@ export function Builder() {
     addToCart()
     setAdded(true)
     setTimeout(() => setAdded(false), 1600)
-    if (btn.current) {
+    if (btn.current && !motion.reduced) {
       // a bean flies to the cart icon
       const r = btn.current.getBoundingClientRect()
       const bean = document.createElement('div')

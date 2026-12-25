@@ -1,4 +1,5 @@
 import { useProgress } from '@react-three/drei'
+import { warmState } from './warmup'
 
 /**
  * Resolves once three's loading manager has finished (HDRI, textures), or when nothing has
@@ -14,7 +15,9 @@ export function assetsReady(timeout = 15000) {
         seen = s.loaded
         since = performance.now()
       }
-      if ((!s.active && s.total > 0 && s.loaded >= s.total) || performance.now() - since > timeout) resolve()
+      // scenes that failed count as done: with none left, there is nothing to wait for
+      const settled = warmState.total > 0 && warmState.done >= warmState.total
+      if (settled || (!s.active && s.total > 0 && s.loaded >= s.total) || performance.now() - since > timeout) resolve()
       else setTimeout(check, 100)
     }
     setTimeout(check, 100)

@@ -8,6 +8,7 @@ import { GroundShadow } from '../three/GroundShadow'
 import { Tabletop } from '../three/Surfaces'
 import { EspressoMachine, hotspotScreen, STEAM_END } from '../three/EspressoMachine'
 import { machineProgress, useCoffeeStore, type MachineMode } from '../store/useCoffeeStore'
+import { motion } from '../lib/motion'
 import { pointer } from '../lib/pointer'
 import { Reveal, SectionLabel } from '../components/Ui'
 
@@ -142,9 +143,11 @@ function CameraRig() {
     const zoom = aspect < 1.25 ? Math.pow(1.25 / aspect, 0.8) : 1
     tgt.set(...f.target)
     pos.set(...f.pos).sub(tgt).multiplyScalar(zoom).add(tgt)
-    pos.x += pointer.x * 0.3
-    pos.y += pointer.y * 0.15
-    const a = 1 - Math.exp(-2.4 * dt)
+    if (!motion.reduced) {
+      pos.x += pointer.x * 0.3
+      pos.y += pointer.y * 0.15
+    }
+    const a = motion.reduced ? 1 : 1 - Math.exp(-2.4 * dt) // cut to the part instead of flying there
     camera.position.lerp(pos, a)
     look.lerp(tgt, a)
     camera.lookAt(look)

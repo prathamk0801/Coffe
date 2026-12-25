@@ -1,15 +1,33 @@
-import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import {
+  lazy,
+  memo,
+  startTransition,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei'
+import clsx from 'clsx'
 import * as THREE from 'three'
+import { Boundary } from '../components/Boundary'
+import { CupMark } from '../components/Ui'
 import { HDRI } from '../lib/files'
-import { DPR_STEPS, forced, nextStep, effectiveDpr, stepFor, TARGET_MS, TOO_SLOW_MS, useQuality } from '../lib/quality'
+import { DPR_STEPS, forced, nextStep, effectiveDpr, stepFor, TARGET_MS, TOO_SLOW_MS, useQuality, webgl } from '../lib/quality'
+import { reportError } from '../lib/report'
 import { calibration, warmState } from '../lib/warmup'
 import { useCoffeeStore } from '../store/useCoffeeStore'
 
 // Its own chunk: the light mode never needs it. If it can't be downloaded, use the light mode.
 const Effects = lazy<ComponentType<{ focus?: [number, number, number] }>>(() =>
-  import('./Effects').catch(() => {
+  import('./Effects').catch((error) => {
+    reportError('effects', error)
     useQuality.getState().downgrade()
     return { default: () => null }
   }),
@@ -64,9 +82,30 @@ function useHdri(tone: keyof typeof HDRI) {
  * so inline Lightformers rebuilt the reflections on every re-render of the canvas, e.g. each
  * time it scrolled into view.
  */
-const Studio = memo(function Studio({ tone, intensity }: { tone: keyof typeof LIGHTS; intensity: number }) {
+const Studio = memo(function Studio(props: StudioProps) {
+  const files = useHdri(props.tone)
+  // if an HDRI can't be loaded: the warm one, and without that just the soft boxes
+  return (
+    <Boundary
+      name="lighting"
+      fallback={
+        <Boundary name="lighting" fallback={<Rig {...props} />}>
+          <Rig {...props} files={HDRI.warm} />
+        </Boundary>
+      }
+    >
+      <Rig {...props} files={files} />
+    </Boundary>
+  )
+})
+
+interface StudioProps {
+  tone: keyof typeof LIGHTS
+  intensity: number
+}
+
+function Rig({ tone, intensity, files }: StudioProps & { files?: string }) {
   const { key, top, env } = LIGHTS[tone]
-  const files = useHdri(tone)
   const gl = useThree((s) => s.gl)
   // a restored WebGL context has lost the cube; re-rendering gives Environment new children, which redraws it
   const [, redraw] = useReducer((n: number) => n + 1, 0)
@@ -77,6 +116,8 @@ const Studio = memo(function Studio({ tone, intensity }: { tone: keyof typeof LI
   }, [gl])
   return (
     <Environment files={files} resolution={256} environmentIntensity={intensity * env}>
+      {/* without an HDRI: a plain grey room, or everything between the soft boxes would be black */}
+      {!files && <color attach="background" args={['#9c9895']} />}
       <Lightformer form="rect" intensity={top} color="#fff6ea" position={[0, 5, 1]} rotation-x={Math.PI / 2} scale={[5, 3, 1]} />
       <Lightformer form="rect" intensity={1.4} color={key} position={[-5, 1.5, 1]} rotation-y={Math.PI / 2} scale={[3, 5, 1]} />
       <Lightformer form="rect" intensity={0.8} color="#ffcfa8" position={[5, 1, -2]} rotation-y={-Math.PI / 2} scale={[3, 5, 1]} />
@@ -85,7 +126,41 @@ const Studio = memo(function Studio({ tone, intensity }: { tone: keyof typeof LI
       <Lightformer form="rect" intensity={1.6} color="#ffd9b8" position={[-3.2, 1.2, -4]} scale={[0.25, 6, 1]} />
     </Environment>
   )
-})
+}
+
+/**
+ * The browser may take the GPU away (memory pressure, a driver reset, a phone's tab coming back).
+ * Usually it hands it back and three.js carries on; if it doesn't, start the canvas over.
+ */
+function ContextGuard({ onDead }: { onDead: () => void }) {
+  const gl = useThree((s) => s.gl)
+  useEffect(() => {
+    const canvas = gl.domElement
+    let timer: ReturnType<typeof setTimeout>
+    const lost = () => {
+      clearTimeout(timer)
+      timer = setTimeout(onDead, 3000)
+    }
+    const restored = () => clearTimeout(timer)
+    canvas.addEventListener('webglcontextlost', lost)
+    canvas.addEventListener('webglcontextrestored', restored)
+    return () => {
+      clearTimeout(timer)
+      canvas.removeEventListener('webglcontextlost', lost)
+      canvas.removeEventListener('webglcontextrestored', restored)
+    }
+  }, [gl, onDead])
+  return null
+}
+
+/** Stands in for a scene that can't be shown. The page around it keeps working. */
+function NoScene() {
+  return (
+    <div className="pointer-events-none grid h-full w-full place-items-center" data-no-scene>
+      <CupMark className="h-40 w-44 text-caramel opacity-60" />
+    </div>
+  )
+}
 
 /** Glass/ice refraction renders into a smaller buffer (it is blurry anyway). */
 function QualitySync({ low }: { low: boolean }) {
@@ -275,54 +350,66 @@ export function SceneCanvas({ children, className, camera, shadows = true, tone 
     warmState.done++
   }, [])
 
+  // a new key gives a new <Canvas>, with a new WebGL context
+  const [attempt, setAttempt] = useState(0)
+  const restart = useCallback(() => setAttempt((n) => n + 1), [])
+
   const L = LIGHTS[tone]
   const key = L.key
 
   return (
-    <div ref={ref} className={className}>
-      <Canvas
-        frameloop={visible && loaded ? 'always' : 'never'}
-        dpr={low ? 1 : [1, DPR_STEPS[step]]}
-        shadows={shadows ? 'percentage' : false}
-        camera={{ position: camera?.position ?? [0, 1.6, 4.2], fov: camera?.fov ?? 35 }}
-        gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-        onCreated={({ gl }) => {
-          gl.localClippingEnabled = true
-          // asking for each shader's log blocks the page until it has compiled; only useful in development
-          gl.debug.checkShaderErrors = import.meta.env.DEV
-          // used when the composer is off (low tier); with effects on, the ToneMapping pass does this
-          gl.toneMapping = THREE.NeutralToneMapping
-          gl.toneMappingExposure = 1
-        }}
-      >
-        <QualitySync low={low} />
-        {/* below 40 fps: one step less sharp, and only after the last step the light mode */}
-        {!low && visible && loaded && <PerformanceMonitor key={step} onDecline={slower} />}
-        <Suspense fallback={null}>
-          {/* no ambient light: the HDRI is the fill, so creases and the shadow side stay dark */}
-          <directionalLight
-            position={[2.5, 5, 3]}
-            intensity={L.keyI}
-            color={key}
-            castShadow={shadows && !low}
-            shadow-mapSize={[2048, 2048]}
-            shadow-bias={-0.0006}
-            shadow-normalBias={0.045}
-            shadow-radius={6}
-            shadow-camera-left={-4}
-            shadow-camera-right={4}
-            shadow-camera-top={4}
-            shadow-camera-bottom={-4}
-          />
-          <spotLight position={[-4, 3, -3]} angle={0.5} penumbra={1} intensity={L.backI} color={L.back} />
-          <Studio tone={tone} intensity={envIntensity} />
-          {children}
-          {effects && !low && <Effects focus={focus} />}
-          {/* the light mode needs its own shaders, so a switch warms every canvas up again */}
-          <Warmup key={low ? 'low' : 'high'} composed={effects && !low} inView={inView} rewarm={warmed} onDone={onWarm} />
-          {effects && !low && !forced && <Calibrate inView={inView} onStep={onMeasured} />}
-        </Suspense>
-      </Canvas>
+    <div ref={ref} className={clsx('scene', className)}>
+      {!webgl || attempt > 2 ? (
+        <NoScene />
+      ) : (
+        <Boundary name="scene" fallback={<NoScene />} onError={onWarm}>
+          <Canvas
+            key={attempt}
+            frameloop={visible && loaded ? 'always' : 'never'}
+            dpr={low ? 1 : [1, DPR_STEPS[step]]}
+            shadows={shadows ? 'percentage' : false}
+            camera={{ position: camera?.position ?? [0, 1.6, 4.2], fov: camera?.fov ?? 35 }}
+            gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+            onCreated={({ gl }) => {
+              gl.localClippingEnabled = true
+              // asking for each shader's log blocks the page until it has compiled; only useful in development
+              gl.debug.checkShaderErrors = import.meta.env.DEV
+              // used when the composer is off (low tier); with effects on, the ToneMapping pass does this
+              gl.toneMapping = THREE.NeutralToneMapping
+              gl.toneMappingExposure = 1
+            }}
+          >
+            <QualitySync low={low} />
+            <ContextGuard onDead={restart} />
+            {/* below 40 fps: one step less sharp, and only after the last step the light mode */}
+            {!low && visible && loaded && <PerformanceMonitor key={step} onDecline={slower} />}
+            <Suspense fallback={null}>
+              {/* no ambient light: the HDRI is the fill, so creases and the shadow side stay dark */}
+              <directionalLight
+                position={[2.5, 5, 3]}
+                intensity={L.keyI}
+                color={key}
+                castShadow={shadows && !low}
+                shadow-mapSize={[2048, 2048]}
+                shadow-bias={-0.0006}
+                shadow-normalBias={0.045}
+                shadow-radius={6}
+                shadow-camera-left={-4}
+                shadow-camera-right={4}
+                shadow-camera-top={4}
+                shadow-camera-bottom={-4}
+              />
+              <spotLight position={[-4, 3, -3]} angle={0.5} penumbra={1} intensity={L.backI} color={L.back} />
+              <Studio tone={tone} intensity={envIntensity} />
+              {children}
+              {effects && !low && <Effects focus={focus} />}
+              {/* the light mode needs its own shaders, so a switch warms every canvas up again */}
+              <Warmup key={low ? 'low' : 'high'} composed={effects && !low} inView={inView} rewarm={warmed} onDone={onWarm} />
+              {effects && !low && !forced && <Calibrate inView={inView} onStep={onMeasured} />}
+            </Suspense>
+          </Canvas>
+        </Boundary>
+      )}
     </div>
   )
 }

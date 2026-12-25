@@ -9,6 +9,7 @@ import { Tabletop } from '../three/Surfaces'
 import { Drink } from '../three/Drink'
 import { FallingBeans } from '../three/Beans'
 import { MENU } from '../lib/drinks'
+import { motion } from '../lib/motion'
 import { pointer } from '../lib/pointer'
 import { gsap, scrollToId } from '../lib/scroll'
 import { scrollState, useCoffeeStore } from '../store/useCoffeeStore'
@@ -26,15 +27,16 @@ function HeroScene() {
   const mobile = useThree((st) => st.size.width < 768)
 
   useFrame((state, dt) => {
-    s.current.scale = THREE.MathUtils.damp(s.current.scale, loaded ? 1 : 0, 3, dt)
+    const still = motion.reduced
+    s.current.scale = still ? Number(loaded) : THREE.MathUtils.damp(s.current.scale, loaded ? 1 : 0, 3, dt)
     if (intro.current) {
       const shown = calibration.running ? 1 : s.current.scale
       intro.current.scale.setScalar(Math.max(0.0001, shown * (mobile ? 0.62 : 1)))
       intro.current.rotation.y = (1 - s.current.scale) * -2.2
     }
     // slow, product-turntable pace: realism reads as restraint
-    if (spin.current) spin.current.rotation.y += dt * 0.12
-    if (tilt.current) {
+    if (spin.current && !still) spin.current.rotation.y += dt * 0.12
+    if (tilt.current && !still) {
       tilt.current.rotation.x = THREE.MathUtils.damp(tilt.current.rotation.x, -pointer.y * 0.22, 3, dt)
       tilt.current.rotation.z = THREE.MathUtils.damp(tilt.current.rotation.z, -pointer.x * 0.18, 3, dt)
       tilt.current.position.x = THREE.MathUtils.damp(tilt.current.position.x, pointer.x * 0.15, 2, dt)
@@ -49,7 +51,7 @@ function HeroScene() {
     <>
       <group ref={intro}>
         <group ref={tilt}>
-          <Float speed={1.2} rotationIntensity={0.08} floatIntensity={0.18} floatingRange={[-0.05, 0.05]}>
+          <Float speed={motion.reduced ? 0 : 1.2} rotationIntensity={0.08} floatIntensity={0.18} floatingRange={[-0.05, 0.05]}>
             <group ref={spin}>
               <Drink recipe={latte} ware="white" spoon beans position={[0, -0.9, 0]} scale={1.22} steam artKey={loaded ? 1 : 0} artDelay={0.9} artDuration={3.6} />
             </group>
@@ -100,7 +102,7 @@ export function Hero() {
   }, [])
 
   useEffect(() => {
-    if (!loaded) return
+    if (!loaded || motion.reduced) return
     const ctx = gsap.context(() => {
       gsap.from('.hero-char', { yPercent: 115, rotate: 6, duration: 1.4, ease: 'expo.out', stagger: 0.035, delay: 0.15 })
       gsap.from('.hero-fade', { opacity: 0, y: 24, duration: 1, ease: 'power3.out', stagger: 0.1, delay: 0.7 })

@@ -53,6 +53,20 @@ Each `SceneCanvas` (in `src/three/SceneCanvas.tsx`) renders only while it is on 
 - **Benchmark scripts:** `node bench/perf.mjs <url> [auto|high|low]` measures FPS, draw calls and load time per section. `node bench/load.mjs <url> [desktop|phone]` measures first paint, time to reveal and download size. `node bench/visual.mjs` takes repeatable screenshots of every scene and compares two builds. All need `npx playwright install chromium` once.
 - **Testing speed:** check performance with `npm run build && npm run preview`. `npm run dev` runs React in development mode and is noticeably slower.
 
+## Reliability
+- **Something fails, the page stays:** each 3D scene has its own error boundary (`src/components/Boundary.tsx`) and shows a drawn cup if it can't run, also when the browser has no WebGL 2. A missing HDRI or wood texture is replaced by plain lighting or a flat colour. If the page itself can't be downloaded, there is a reload button.
+- **Lost WebGL context:** the scene carries on when the browser gives the GPU back, and starts over if that takes longer than 3 seconds.
+- **Reduced motion:** with the system setting on, models don't turn or float by themselves, nothing follows the pointer, and links jump instead of scrolling.
+- **Touch:** swiping up or down on a scene scrolls the page, swiping sideways turns the model.
+- **Error reports** all go through `src/lib/report.ts`, which only writes to the console until a tracking service is added there.
+
+## Checks
+```bash
+npm run check      # types, lint (oxlint) and unit tests
+npm run test:e2e   # browser tests against a production build, about 30 s
+```
+Linting uses oxlint because typescript-eslint doesn't support TypeScript 7 yet. The browser tests need `npx playwright install chromium` once.
+
 ### Asset credits
 HDRIs `studio_small_09` and `brown_photostudio_02`, and texture `wood_table_001`, from [Poly Haven](https://polyhaven.com) (CC0).
 

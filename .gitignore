@@ -4,3 +4,5 @@ dist
 .DS_Store
 *.tsbuildinfo
 bench/out
+test-results
+playwright-report
