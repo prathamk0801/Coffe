@@ -11,6 +11,7 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "size": "node bench/size.mjs",
     "check": "npm run typecheck && npm run lint && npm test"
   },
   "dependencies": {

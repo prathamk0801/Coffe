@@ -4,10 +4,12 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: 'tests',
   testMatch: '*.spec.ts',
-  timeout: 45_000,
+  // the GPU of a CI machine is shared and much slower
+  timeout: process.env.CI ? 150_000 : 45_000,
+  expect: { timeout: process.env.CI ? 20_000 : 5_000 },
   fullyParallel: true,
   // every page has seven WebGL canvases: more at once overloads the GPU and the tests time out
-  workers: 2,
+  workers: process.env.CI ? 1 : 2,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   use: {
