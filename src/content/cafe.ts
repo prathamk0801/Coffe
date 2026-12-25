@@ -1,6 +1,13 @@
 /** Who and where the café is. Every place on the page that shows one of these reads it from here. */
 export const CAFE = {
   name: 'Velvet Crema',
+  /**
+   * Where the site is published, like 'https://example.com' (no slash at the end). Empty until the
+   * domain is known. With it the build adds the sitemap and the address that link previews need.
+   */
+  url: '',
+  /** The address, phone and links below are made up. Set to false once they are real: only then are search engines told about them. */
+  placeholder: true,
   /** opening hours, every day, 24-hour clock */
   opens: 7,
   closes: 22,

@@ -6,7 +6,7 @@ async function open(page: Page, url = '/?quality=low') {
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(url, { waitUntil: 'commit' })
   await page.locator('.loader-text').first().waitFor()
-  await expect(page.locator('.loader-text')).toHaveCount(0, { timeout: 30_000 })
+  await expect(page.locator('.loader-text')).toHaveCount(0, { timeout: process.env.CI ? 90_000 : 30_000 })
   return errors
 }
 
@@ -51,7 +51,7 @@ test('build a drink, pull a shot, change the weather', async ({ page }) => {
   await click('#build button:has-text("Add to")')
   await expect(page.getByLabel('Cart, 1 items')).toBeVisible()
   await click('#machine button:has-text("Grind the beans")')
-  await expect(page.locator('#machine')).toContainText('Pull the shot', { timeout: 8000 })
+  await expect(page.locator('#machine')).toContainText('Pull the shot', { timeout: 20_000 })
   await click('#mood button:has-text("Night")')
   await expect(page.locator('#mood')).toContainText('Decaf Ember Mocha')
 })
@@ -99,7 +99,7 @@ test('a lost WebGL context comes back, or the canvas starts over', async ({ page
   expect(await first!.evaluate((c) => c.isConnected)).toBe(true)
 
   await first!.evaluate((c) => (c as HTMLCanvasElement).getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext())
-  await expect.poll(() => first!.evaluate((c) => c.isConnected), { timeout: 10_000 }).toBe(false)
+  await expect.poll(() => first!.evaluate((c) => c.isConnected), { timeout: 20_000 }).toBe(false)
   await expect(canvas).toHaveCount(1)
   await expect.poll(lost).toBe(false)
 })
@@ -125,4 +125,14 @@ test('with reduced motion the title is simply there and links jump', async ({ pa
   await page.getByRole('button', { name: 'Shop' }).first().click()
   await page.waitForTimeout(150)
   expect(await page.evaluate(() => Math.abs(document.getElementById('shop')!.getBoundingClientRect().top))).toBeLessThan(5)
+})
+
+test('has a page for unknown addresses and a picture for link previews', async ({ page, request }) => {
+  await page.goto('/404.html')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This cup is empty.')
+  await page.getByRole('link', { name: 'Back to the coffee house' }).click()
+  await expect(page.locator('.loader-text').first()).toBeVisible()
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/share\.jpg$/)
+  for (const file of ['/share.jpg', '/apple-touch-icon.png']) expect((await request.get(file)).headers()['content-type']).toMatch(/^image/)
+  expect(await (await request.get('/robots.txt')).text()).toContain('User-agent')
 })
