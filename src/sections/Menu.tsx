@@ -8,7 +8,9 @@ import { SceneCanvas } from '../three/SceneCanvas'
 import { GroundShadow } from '../three/GroundShadow'
 import { Plinth } from '../three/Surfaces'
 import { Drink } from '../three/Drink'
-import { MENU } from '../lib/drinks'
+import { MENU } from '../content/menu'
+import { MENU_TEXT } from '../content/text'
+import { drinkById } from '../lib/drinks'
 import { useCoffeeStore } from '../store/useCoffeeStore'
 import { Marquee, Reveal, SectionLabel } from '../components/Ui'
 import { motion } from '../lib/motion'
@@ -19,7 +21,7 @@ function Viewer() {
   const cutaway = useCoffeeStore((s) => s.cutaway)
   const artKey = useCoffeeStore((s) => s.artKey)
   const controls = useRef<OrbitImpl>(null)
-  const item = MENU.find((m) => m.id === drink)!
+  const item = drinkById(drink)
   const isGlass = item.recipe.vessel === 'glass'
 
   useEffect(() => {
@@ -56,7 +58,7 @@ function Viewer() {
 
 export function Menu() {
   const { drink, setDrink, cutaway, toggleCutaway, replayArt } = useCoffeeStore(useShallow((s) => ({ drink: s.drink, setDrink: s.setDrink, cutaway: s.cutaway, toggleCutaway: s.toggleCutaway, replayArt: s.replayArt })))
-  const item = MENU.find((m) => m.id === drink)!
+  const item = drinkById(drink)
   const info = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -67,20 +69,20 @@ export function Menu() {
   return (
     <section id="menu" className="relative bg-cream text-espresso">
       <Marquee
-        items={MENU.map((m) => m.name).concat(['Flat White', 'Cortado', 'Affogato'])}
+        items={MENU.map((m) => m.name).concat(MENU_TEXT.alsoServed)}
         className="-rotate-1 bg-ember py-4 font-display text-3xl italic text-cream md:text-5xl"
       />
 
       <div className="mx-auto max-w-7xl px-5 py-24 md:px-10 md:py-32">
         <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
           <div>
-            <SectionLabel n="02">The menu</SectionLabel>
+            <SectionLabel n="02">{MENU_TEXT.label}</SectionLabel>
             <Reveal className="mt-6 max-w-2xl font-display text-5xl font-light leading-[0.95] tracking-tight md:text-7xl">
-              {'Spin it. *Slice it.* Sip it.'}
+              {MENU_TEXT.title}
             </Reveal>
           </div>
           <p className="max-w-sm text-sm leading-relaxed text-espresso/70">
-            Every drink on the bar, modelled in 3D. Drag to turn it all the way round, open the cross-section to see what's inside, and watch the latte art pour.
+            {MENU_TEXT.intro}
           </p>
         </div>
 

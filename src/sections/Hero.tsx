@@ -8,7 +8,8 @@ import { GroundShadow } from '../three/GroundShadow'
 import { Tabletop } from '../three/Surfaces'
 import { Drink } from '../three/Drink'
 import { FallingBeans } from '../three/Beans'
-import { MENU } from '../lib/drinks'
+import { HERO } from '../content/text'
+import { drinkById } from '../lib/drinks'
 import { motion } from '../lib/motion'
 import { pointer } from '../lib/pointer'
 import { gsap, scrollToId } from '../lib/scroll'
@@ -16,7 +17,7 @@ import { scrollState, useCoffeeStore } from '../store/useCoffeeStore'
 import { range } from '../three/shared'
 import { calibration } from '../lib/warmup'
 
-const latte = MENU[0].recipe
+const latte = drinkById('latte').recipe
 
 function HeroScene() {
   const loaded = useCoffeeStore((s) => s.loaded)
@@ -125,8 +126,8 @@ export function Hero() {
 
         {/* giant type behind the cup */}
         <h1 className="hero-title pointer-events-none absolute inset-x-0 top-[17vh] z-0 select-none text-center font-display font-semibold uppercase leading-[0.82] tracking-[-0.04em] text-crema">
-          <span className="block text-[19vw] md:text-[15.5vw]">{split('Brewed')}</span>
-          <span className="block text-[19vw] text-caramel md:text-[15.5vw]">{split('in depth', true)}</span>
+          <span className="block text-[19vw] md:text-[15.5vw]">{split(HERO.title[0])}</span>
+          <span className="block text-[19vw] text-caramel md:text-[15.5vw]">{split(HERO.title[1], true)}</span>
         </h1>
 
         <SceneCanvas className="absolute inset-0 z-10" camera={{ position: [0, 3.76, 8.26], fov: 22 }} focus={[0, -0.4, 0]}>
@@ -136,37 +137,33 @@ export function Hero() {
         {/* UI */}
         <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between px-5 pb-8 pt-24 md:px-10">
           <div className="hero-fade flex justify-between text-[11px] font-medium uppercase tracking-[0.3em] text-crema/70">
-            <span>Specialty coffee house</span>
-            <span className="hidden md:inline">Roasted weekly · Est. 2019</span>
+            <span>{HERO.left}</span>
+            <span className="hidden md:inline">{HERO.right}</span>
           </div>
 
           <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
             <div className="max-w-sm">
               <p className="hero-fade text-sm leading-relaxed text-crema/80 md:text-base">
-                Single-origin beans, roasted in small batches and poured with obsessive care. Move your mouse to tilt the cup, then scroll to drop the beans in.
+                {HERO.intro}
               </p>
               <div className="hero-fade pointer-events-auto mt-6 flex flex-wrap gap-3">
                 <button
                   onClick={() => scrollToId('menu')}
                   className="group flex items-center gap-2 rounded-full bg-ember px-6 py-3 text-sm font-semibold text-cream transition-transform hover:scale-105"
                 >
-                  Explore the menu <ArrowUpRight className="h-4 w-4 transition-transform group-hover:rotate-45" />
+                  {HERO.menuButton} <ArrowUpRight className="h-4 w-4 transition-transform group-hover:rotate-45" />
                 </button>
                 <button
                   onClick={() => scrollToId('build')}
                   className="rounded-full border border-crema/30 px-6 py-3 text-sm font-semibold text-crema transition-colors hover:bg-crema hover:text-espresso"
                 >
-                  Build your cup
+                  {HERO.buildButton}
                 </button>
               </div>
             </div>
 
             <div className="hero-fade hidden gap-10 text-crema md:flex">
-              {[
-                ['18h', 'Cold brew steep'],
-                ['94°', 'Pour temperature'],
-                ['04', 'Origins on bar'],
-              ].map(([v, l]) => (
+              {HERO.facts.map(([v, l]) => (
                 <div key={l}>
                   <div className="font-display text-4xl font-light italic">{v}</div>
                   <div className="mt-1 text-[11px] uppercase tracking-[0.2em] text-crema/60">{l}</div>
@@ -181,8 +178,8 @@ export function Hero() {
           <ArrowDown className="hero-fade h-4 w-4 animate-bounce" />
         </div>
         <div className="hero-drop pointer-events-none absolute right-6 top-1/2 z-20 hidden max-w-[14rem] -translate-y-1/2 text-right md:block md:right-10">
-          <div className="font-display text-3xl italic text-caramel">Plop.</div>
-          <p className="mt-2 text-sm text-crema/70">Every cup starts with a bean that's been looked after for 18 months.</p>
+          <div className="font-display text-3xl italic text-caramel">{HERO.drop.title}</div>
+          <p className="mt-2 text-sm text-crema/70">{HERO.drop.text}</p>
         </div>
       </div>
     </section>

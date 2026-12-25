@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { kcalOf, MENU, priceOf, recipeFromBuild } from '../src/lib/drinks'
+import { CAFE, isOpen } from '../src/content/cafe'
+import { MENU } from '../src/content/menu'
+import { MACHINE } from '../src/content/text'
+import { kcalOf, priceOf, recipeFromBuild } from '../src/lib/drinks'
 import type { BuildState } from '../src/store/useCoffeeStore'
 
 const build: BuildState = { size: 'M', milk: 'whole', sugar: 1, syrup: 'none', ice: false }
@@ -21,6 +24,20 @@ describe('drinks', () => {
   })
   it('fills every menu drink with layers that add up to one', () => {
     for (const m of MENU) expect(m.recipe.layers.reduce((sum, l) => sum + l.h, 0)).toBeCloseTo(1)
+  })
+})
+
+describe('content', () => {
+  const at = (hour: number, minute = 0) => new Date(2026, 0, 5, hour, minute)
+  it('is open from the first to the last hour', () => {
+    expect(isOpen(at(CAFE.opens - 1, 59))).toBe(false)
+    expect(isOpen(at(CAFE.opens))).toBe(true)
+    expect(isOpen(at(CAFE.closes - 1, 59))).toBe(true)
+    expect(isOpen(at(CAFE.closes))).toBe(false)
+  })
+  it('describes the machine steps in the order they run', async () => {
+    const { MACHINE_STEPS } = await import('../src/store/useCoffeeStore')
+    expect(MACHINE.steps.map((s) => s.mode)).toEqual(MACHINE_STEPS.map((s) => s.mode))
   })
 })
 

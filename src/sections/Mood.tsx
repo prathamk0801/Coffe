@@ -11,53 +11,21 @@ import { EdgeFade } from '../three/EdgeFade'
 import { Tabletop } from '../three/Surfaces'
 import { Bokeh, RainRipples, RainStreaks } from '../three/Weather'
 import { Drink } from '../three/Drink'
-import { MENU } from '../lib/drinks'
+import { MOOD } from '../content/text'
+import { drinkById } from '../lib/drinks'
 import { useCoffeeStore, type Weather } from '../store/useCoffeeStore'
 import { Reveal, SectionLabel } from '../components/Ui'
 import { motion } from '../lib/motion'
 import { pointer } from '../lib/pointer'
 
-const MOODS: Record<
-  Weather,
-  { label: string; Icon: typeof Sun; drink: number; title: string; copy: string; bg: string; dark: boolean }
-> = {
-  rainy: {
-    label: 'Rainy',
-    Icon: CloudRain,
-    drink: 0,
-    title: 'Velvet Latte, extra hot',
-    copy: 'Grey skies call for something to wrap your hands around. Silky, warm and slow.',
-    bg: 'linear-gradient(180deg,#2b3843 0%,#141c23 100%)',
-    dark: true,
-  },
-  sunny: {
-    label: 'Sunny',
-    Icon: Sun,
-    drink: 2,
-    title: '18h Cold Brew on ice',
-    copy: 'Crisp, clean and cold. Clear ice and sweet cream for the bright days.',
-    bg: 'linear-gradient(180deg,#f7d08a 0%,#ef8a4a 100%)',
-    dark: false,
-  },
-  cloudy: {
-    label: 'Cloudy',
-    Icon: Cloud,
-    drink: 1,
-    title: 'Cloud Cappuccino',
-    copy: 'A deep cap of foam for a soft, muffled kind of day.',
-    bg: 'linear-gradient(180deg,#a7adb3 0%,#5d646b 100%)',
-    dark: true,
-  },
-  night: {
-    label: 'Night',
-    Icon: Moon,
-    drink: 3,
-    title: 'Decaf Ember Mocha',
-    copy: 'All the chocolate, none of the 3am thoughts. Dusted with cocoa under the stars.',
-    bg: 'linear-gradient(180deg,#0e1130 0%,#1f1540 100%)',
-    dark: true,
-  },
+/** Icon and backdrop of each weather; what it says and serves is in MOOD.weather. */
+const LOOKS: Record<Weather, { Icon: typeof Sun; bg: string; dark: boolean }> = {
+  rainy: { Icon: CloudRain, bg: 'linear-gradient(180deg,#2b3843 0%,#141c23 100%)', dark: true },
+  sunny: { Icon: Sun, bg: 'linear-gradient(180deg,#f7d08a 0%,#ef8a4a 100%)', dark: false },
+  cloudy: { Icon: Cloud, bg: 'linear-gradient(180deg,#a7adb3 0%,#5d646b 100%)', dark: true },
+  night: { Icon: Moon, bg: 'linear-gradient(180deg,#0e1130 0%,#1f1540 100%)', dark: true },
 }
+const WEATHERS = Object.keys(LOOKS) as Weather[]
 
 let glow: THREE.Texture | null = null
 function glowTexture() {
@@ -93,8 +61,7 @@ function SunDisc() {
 }
 
 function MoodScene({ weather }: { weather: Weather }) {
-  const m = MOODS[weather]
-  const recipe = MENU[m.drink].recipe
+  const { recipe } = drinkById(MOOD.weather[weather].drink)
   const g = useRef<THREE.Group>(null)
   useFrame((state, dt) => {
     if (!g.current) return
@@ -159,7 +126,7 @@ function codeToWeather(code: number, temp: number, isDay: number): Weather {
 
 export function Mood() {
   const { weather, setWeather } = useCoffeeStore(useShallow((s) => ({ weather: s.weather, setWeather: s.setWeather })))
-  const m = MOODS[weather]
+  const m = MOOD.weather[weather]
   const [locating, setLocating] = useState(false)
   const [local, setLocal] = useState<string | null>(null)
 
@@ -190,19 +157,19 @@ export function Mood() {
   }
 
   return (
-    <section id="mood" className={clsx('relative overflow-hidden transition-colors duration-700', m.dark ? 'text-cream' : 'text-espresso')}>
-      {(Object.keys(MOODS) as Weather[]).map((w) => (
-        <div key={w} className="absolute inset-0 transition-opacity duration-1000" style={{ background: MOODS[w].bg, opacity: w === weather ? 1 : 0 }} />
+    <section id="mood" className={clsx('relative overflow-hidden transition-colors duration-700', LOOKS[weather].dark ? 'text-cream' : 'text-espresso')}>
+      {WEATHERS.map((w) => (
+        <div key={w} className="absolute inset-0 transition-opacity duration-1000" style={{ background: LOOKS[w].bg, opacity: w === weather ? 1 : 0 }} />
       ))}
       <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 py-24 md:px-10 md:py-32 lg:grid-cols-2">
         <div>
-          <SectionLabel n="06">Weather &amp; mood</SectionLabel>
-          <Reveal className="mt-6 font-display text-5xl font-light leading-[0.95] tracking-tight md:text-7xl">{"What's it like *outside?*"}</Reveal>
-          <p className="mt-6 max-w-md text-sm leading-relaxed opacity-75">Tell us the weather, or let us check, and we'll pour the right cup.</p>
+          <SectionLabel n="06">{MOOD.label}</SectionLabel>
+          <Reveal className="mt-6 font-display text-5xl font-light leading-[0.95] tracking-tight md:text-7xl">{MOOD.title}</Reveal>
+          <p className="mt-6 max-w-md text-sm leading-relaxed opacity-75">{MOOD.intro}</p>
 
           <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {(Object.keys(MOODS) as Weather[]).map((w) => {
-              const { Icon, label } = MOODS[w]
+            {WEATHERS.map((w) => {
+              const { Icon } = LOOKS[w]
               const active = w === weather
               return (
                 <button
@@ -214,7 +181,7 @@ export function Mood() {
                   )}
                 >
                   <Icon className="h-6 w-6" />
-                  <span className="text-sm font-semibold">{label}</span>
+                  <span className="text-sm font-semibold">{MOOD.weather[w].label}</span>
                 </button>
               )
             })}

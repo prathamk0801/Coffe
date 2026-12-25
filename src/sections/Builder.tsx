@@ -9,7 +9,9 @@ import { SceneCanvas } from '../three/SceneCanvas'
 import { GroundShadow } from '../three/GroundShadow'
 import { Plinth } from '../three/Surfaces'
 import { Drink } from '../three/Drink'
-import { MILKS, SIZES, SYRUPS, kcalOf, priceOf, recipeFromBuild } from '../lib/drinks'
+import { MILKS, SIZES, SYRUPS } from '../content/menu'
+import { BUILD } from '../content/text'
+import { kcalOf, priceOf, recipeFromBuild } from '../lib/drinks'
 import { useCoffeeStore, type Milk, type Size, type Syrup } from '../store/useCoffeeStore'
 import { Chip, Reveal, SectionLabel } from '../components/Ui'
 import { motion } from '../lib/motion'
@@ -125,10 +127,10 @@ export function Builder() {
 
         <div className="order-2">
           <SectionLabel n="03" className="text-caramel">
-            Build your coffee
+            {BUILD.label}
           </SectionLabel>
-          <Reveal className="mt-6 font-display text-5xl font-light leading-[0.95] tracking-tight md:text-7xl">{'Your cup, *your rules.*'}</Reveal>
-          <p className="mt-6 max-w-md text-sm leading-relaxed text-crema/70">Pick a size, a milk, some sweetness and a temperature. The cup on the left is built live: watch the layers settle, the ice drop and the sugar land.</p>
+          <Reveal className="mt-6 font-display text-5xl font-light leading-[0.95] tracking-tight md:text-7xl">{BUILD.title}</Reveal>
+          <p className="mt-6 max-w-md text-sm leading-relaxed text-crema/70">{BUILD.intro}</p>
 
           <div className="mt-10 space-y-8">
             <Group label="Size">

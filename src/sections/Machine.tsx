@@ -7,37 +7,13 @@ import { SceneCanvas } from '../three/SceneCanvas'
 import { GroundShadow } from '../three/GroundShadow'
 import { Tabletop } from '../three/Surfaces'
 import { EspressoMachine, hotspotScreen, STEAM_END } from '../three/EspressoMachine'
+import { MACHINE } from '../content/text'
 import { machineProgress, useCoffeeStore, type MachineMode } from '../store/useCoffeeStore'
 import { motion } from '../lib/motion'
 import { pointer } from '../lib/pointer'
 import { Reveal, SectionLabel } from '../components/Ui'
 
-const STEPS = [
-  {
-    mode: 'grinding',
-    title: 'Grind',
-    spec: '18 g · fine',
-    desc: 'Burrs crush the beans to the texture of fine sand, seconds before brewing so nothing goes stale.',
-    cta: 'Grind the beans',
-    running: 'Grinding the beans',
-  },
-  {
-    mode: 'brewing',
-    title: 'Brew',
-    spec: '9 bar · 28 s',
-    desc: 'Water at 93 °C is pressed through the coffee, pulling 36 g of syrupy espresso with a hazel crema.',
-    cta: 'Pull the shot',
-    running: 'Pulling the shot',
-  },
-  {
-    mode: 'steaming',
-    title: 'Steam & pour',
-    spec: 'Milk to 65 °C',
-    desc: 'The wand spins cold milk into glossy micro-foam, then it’s poured over the shot with a heart on top.',
-    cta: 'Steam & pour the milk',
-    running: 'Steaming the milk',
-  },
-] satisfies { mode: Exclude<MachineMode, 'idle'>; title: string; spec: string; desc: string; cta: string; running: string }[]
+const STEPS = MACHINE.steps
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 const smooth = (v: number) => v * v * (3 - 2 * v)
@@ -77,11 +53,11 @@ export function Machine() {
       <div className="mx-auto max-w-7xl px-5 py-24 md:px-10 md:py-32">
         <div className="grid items-end gap-6 lg:grid-cols-2">
           <div>
-            <SectionLabel n="04">The machine room</SectionLabel>
-            <Reveal className="mt-6 font-display text-5xl font-light leading-[0.95] tracking-tight md:text-7xl">{'Pull your own *shot.*'}</Reveal>
+            <SectionLabel n="04">{MACHINE.label}</SectionLabel>
+            <Reveal className="mt-6 font-display text-5xl font-light leading-[0.95] tracking-tight md:text-7xl">{MACHINE.title}</Reveal>
           </div>
           <p className="max-w-md text-sm leading-relaxed text-espresso/70 lg:justify-self-end">
-            Three steps from whole bean to a finished cortado, the way our baristas do it. Press the button, or tap the numbered markers on the machine.
+            {MACHINE.intro}
           </p>
         </div>
 

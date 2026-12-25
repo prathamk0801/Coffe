@@ -7,7 +7,9 @@ import { SceneCanvas } from '../three/SceneCanvas'
 import { GroundShadow } from '../three/GroundShadow'
 import { EdgeFade } from '../three/EdgeFade'
 import { Plinth } from '../three/Surfaces'
-import { BAGS, CoffeeBag } from '../three/CoffeeBag'
+import { CoffeeBag } from '../three/CoffeeBag'
+import { BAGS } from '../content/bags'
+import { SHOP } from '../content/text'
 import { useCoffeeStore } from '../store/useCoffeeStore'
 import { Reveal, SectionLabel } from '../components/Ui'
 import { gsap } from '../lib/scroll'
@@ -30,9 +32,9 @@ export function Shop() {
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-24 md:px-10 md:py-32 lg:grid-cols-2">
         <div ref={info}>
           <SectionLabel n="05" className="text-caramel">
-            Take it home
+            {SHOP.label}
           </SectionLabel>
-          <Reveal className="mt-6 font-display text-5xl font-light leading-[0.95] tracking-tight md:text-7xl">{'Fresh roast, *door to door.*'}</Reveal>
+          <Reveal className="mt-6 font-display text-5xl font-light leading-[0.95] tracking-tight md:text-7xl">{SHOP.title}</Reveal>
 
           <div className="mt-12 rounded-[2rem] border border-white/10 bg-white/[0.03] p-6 backdrop-blur md:p-8">
             <div className="si flex items-center gap-2">
@@ -41,7 +43,7 @@ export function Shop() {
                 {Array.from({ length: 5 }).map((_, i) => (
                   <Star key={i} className="h-3 w-3 fill-caramel text-caramel" />
                 ))}
-                <span className="ml-1">4.9 · 312 reviews</span>
+                <span className="ml-1">{SHOP.rating}</span>
               </span>
             </div>
             <h3 className="si mt-4 font-display text-5xl italic">{p.name}</h3>

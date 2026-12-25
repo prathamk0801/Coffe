@@ -7,10 +7,12 @@ import { Tabletop } from '../three/Surfaces'
 import { Drink } from '../three/Drink'
 import { Kettle } from '../three/Kettle'
 import { CUP, easeInOut, makeStreamMaterial, range } from '../three/shared'
-import { C, type Recipe } from '../lib/drinks'
+import { C } from '../content/menu'
+import { POUR } from '../content/text'
+import type { Recipe } from '../lib/drinks'
 import { gsap } from '../lib/scroll'
 import { scrollState } from '../store/useCoffeeStore'
-import { SectionLabel } from '../components/Ui'
+import { SectionLabel, Starred } from '../components/Ui'
 import { pointer } from '../lib/pointer'
 
 const pourOver: Recipe = {
@@ -96,12 +98,6 @@ function PourScene() {
   )
 }
 
-const STEPS = [
-  { t: 'Bloom', d: 'A splash of 94° water wakes the grounds. Thirty seconds to breathe out CO₂.', m: '0:00 – 0:30' },
-  { t: 'Spiral pour', d: 'Slow, steady circles from the centre out. The gooseneck keeps the flow thin as thread.', m: '0:30 – 2:15' },
-  { t: 'Serve', d: 'Swirl, rest a moment, and drink while the aromatics are still loud.', m: '2:15 – 3:00' },
-]
-
 export function Pour() {
   const section = useRef<HTMLElement>(null)
   const [step, setStep] = useState(0)
@@ -137,10 +133,10 @@ export function Pour() {
 
         <div className="relative z-10 flex w-full flex-col justify-center px-5 md:w-[42%] md:px-10">
           <SectionLabel n="01" className="text-caramel">
-            The ritual
+            {POUR.label}
           </SectionLabel>
           <h2 className="mt-6 font-display text-5xl font-light leading-[0.95] tracking-tight text-cream md:text-7xl">
-            Poured, <em className="text-caramel">not</em> rushed.
+            <Starred className="text-caramel">{POUR.title}</Starred>
           </h2>
 
           <div className="mt-10 flex gap-6">
@@ -148,17 +144,17 @@ export function Pour() {
               <div ref={bar} className="absolute inset-x-0 top-0 h-full origin-top bg-caramel" style={{ transform: 'scaleY(0)' }} />
             </div>
             <ol className="space-y-6">
-              {STEPS.map((s, i) => (
-                <li key={s.t} className={`transition-all duration-700 ${i === step ? 'opacity-100' : 'opacity-30'}`}>
+              {POUR.steps.map((s, i) => (
+                <li key={s.title} className={`transition-all duration-700 ${i === step ? 'opacity-100' : 'opacity-30'}`}>
                   <div className="flex items-baseline gap-3">
                     <span className="font-display text-sm italic text-caramel">0{i + 1}</span>
-                    <h3 className="text-xl font-semibold text-cream md:text-2xl">{s.t}</h3>
-                    <span className="text-xs tabular-nums text-crema/50">{s.m}</span>
+                    <h3 className="text-xl font-semibold text-cream md:text-2xl">{s.title}</h3>
+                    <span className="text-xs tabular-nums text-crema/50">{s.time}</span>
                   </div>
                   <p
                     className={`max-w-sm overflow-hidden text-sm leading-relaxed text-crema/70 transition-all duration-700 ${i === step ? 'mt-2 max-h-24' : 'max-h-0'}`}
                   >
-                    {s.d}
+                    {s.text}
                   </p>
                 </li>
               ))}
