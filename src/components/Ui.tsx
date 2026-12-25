@@ -32,6 +32,19 @@ export function SectionLabel({ n, children, className }: { n: string; children: 
   )
 }
 
+/** Text with its *starred* words in italics. */
+export function Starred({ children, className }: { children: string; className?: string }) {
+  return children.split(/\*([^*]+)\*/).map((part, i) =>
+    i % 2 ? (
+      <em key={i} className={className}>
+        {part}
+      </em>
+    ) : (
+      part
+    ),
+  )
+}
+
 /** Words slide up from a mask when scrolled into view. */
 export function Reveal({ children, className, as: Tag = 'h2', delay = 0 }: { children: string; className?: string; as?: 'h1' | 'h2' | 'h3' | 'p'; delay?: number }) {
   const ref = useRef<HTMLHeadingElement>(null)

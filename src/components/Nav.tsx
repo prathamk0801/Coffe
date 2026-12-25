@@ -1,16 +1,9 @@
 import { useEffect, useState } from 'react'
 import { ShoppingBag } from 'lucide-react'
+import { isOpen, LINKS } from '../content/cafe'
 import { useCoffeeStore } from '../store/useCoffeeStore'
 import { scrollToId } from '../lib/scroll'
 import { BeanMark } from './Ui'
-
-const LINKS = [
-  ['menu', 'Menu'],
-  ['build', 'Build'],
-  ['machine', 'Machine'],
-  ['shop', 'Shop'],
-  ['mood', 'Mood'],
-] as const
 
 function useClock() {
   const [now, setNow] = useState(() => new Date())
@@ -24,7 +17,7 @@ function useClock() {
 export function Nav() {
   const cart = useCoffeeStore((s) => s.cart)
   const now = useClock()
-  const open = now.getHours() >= 7 && now.getHours() < 22
+  const open = isOpen(now)
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 mix-blend-difference text-cream">
@@ -37,11 +30,11 @@ export function Nav() {
         </button>
 
         <ul className="hidden items-center gap-8 text-[13px] font-medium uppercase tracking-[0.18em] md:flex">
-          {LINKS.map(([id, label], i) => (
+          {LINKS.map(({ id, number, nav }) => (
             <li key={id}>
               <button onClick={() => scrollToId(id)} className="group relative overflow-hidden">
-                <span className="mr-1 text-[10px] opacity-50">0{i + 2}</span>
-                {label}
+                <span className="mr-1 text-[10px] opacity-50">{number}</span>
+                {nav}
                 <span className="absolute -bottom-0.5 left-0 h-px w-full origin-right scale-x-0 bg-current transition-transform duration-500 group-hover:origin-left group-hover:scale-x-100" />
               </button>
             </li>

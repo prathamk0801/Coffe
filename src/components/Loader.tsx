@@ -106,7 +106,7 @@ export function Loader() {
             </linearGradient>
           </defs>
           {/* steam */}
-          <g className="opacity-60" stroke="#e9dcc6" strokeWidth="3" fill="none" strokeLinecap="round">
+          <g className="stroke-crema opacity-60" strokeWidth="3" fill="none" strokeLinecap="round">
             <path d="M66 44 C 58 34, 74 26, 66 12">
               <animate attributeName="opacity" values="0;1;0" dur="2.4s" repeatCount="indefinite" />
             </path>
@@ -124,9 +124,9 @@ export function Loader() {
             </g>
           </g>
           {/* cup outline */}
-          <path d="M30 54 L130 54 L121 141 Q118 156 104 156 L56 156 Q42 156 39 141 Z" fill="none" stroke="#e9dcc6" strokeWidth="4" strokeLinejoin="round" />
-          <path d="M127 74 C 156 70, 160 112, 122 118" fill="none" stroke="#e9dcc6" strokeWidth="4" strokeLinecap="round" />
-          <path d="M22 162 L 150 162" stroke="#e9dcc6" strokeWidth="4" strokeLinecap="round" />
+          <path d="M30 54 L130 54 L121 141 Q118 156 104 156 L56 156 Q42 156 39 141 Z" fill="none" className="stroke-crema" strokeWidth="4" strokeLinejoin="round" />
+          <path d="M127 74 C 156 70, 160 112, 122 118" fill="none" className="stroke-crema" strokeWidth="4" strokeLinecap="round" />
+          <path d="M22 162 L 150 162" className="stroke-crema" strokeWidth="4" strokeLinecap="round" />
         </svg>
       </div>
       <div className="loader-text mt-8 font-display text-6xl font-light italic tabular-nums md:text-7xl">{pct}%</div>

@@ -384,10 +384,3 @@ export function mergeSimple(geos: THREE.BufferGeometry[]) {
   out.computeVertexNormals()
   return out
 }
-
-export const damp = THREE.MathUtils.damp
-export const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
-/** Map v from [a,b] to [0,1] clamped. */
-export const range = (v: number, a: number, b: number) => clamp01((v - a) / (b - a))
-export const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
-export const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)

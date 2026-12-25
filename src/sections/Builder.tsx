@@ -9,7 +9,9 @@ import { SceneCanvas } from '../three/SceneCanvas'
 import { GroundShadow } from '../three/GroundShadow'
 import { Plinth } from '../three/Surfaces'
 import { Drink } from '../three/Drink'
-import { MILKS, SIZES, SYRUPS, kcalOf, priceOf, recipeFromBuild } from '../lib/drinks'
+import { MILKS, SIZES, SYRUPS } from '../content/menu'
+import { BUILD } from '../content/text'
+import { kcalOf, priceOf, recipeFromBuild } from '../lib/drinks'
 import { useCoffeeStore, type Milk, type Size, type Syrup } from '../store/useCoffeeStore'
 import { Chip, Reveal, SectionLabel } from '../components/Ui'
 import { motion } from '../lib/motion'
@@ -68,7 +70,7 @@ export function Builder() {
       // a bean flies to the cart icon
       const r = btn.current.getBoundingClientRect()
       const bean = document.createElement('div')
-      bean.className = 'fixed z-[90] h-5 w-4 rounded-[50%] bg-[#6b3a1f] pointer-events-none'
+      bean.className = 'fixed z-[90] h-5 w-4 rounded-[50%] bg-bean pointer-events-none'
       bean.style.left = r.left + r.width / 2 + 'px'
       bean.style.top = r.top + 'px'
       document.body.appendChild(bean)
@@ -90,7 +92,7 @@ export function Builder() {
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-24 md:px-10 md:py-32 lg:grid-cols-2">
         <div className="relative order-1 max-lg:sticky max-lg:top-16 max-lg:z-10">
           <div className="lg:sticky lg:top-24">
-            <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-[radial-gradient(70%_60%_at_50%_45%,#3a2214_0%,#140c07_100%)]">
+            <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-[radial-gradient(70%_60%_at_50%_45%,#3a2214_0%,var(--color-espresso)_100%)]">
               <SceneCanvas className="h-[300px] w-full sm:h-[480px] md:h-[620px]" camera={{ position: [0, 2.4, 5.4], fov: 32 }}>
                 <BuilderScene cut={cut} />
               </SceneCanvas>
@@ -125,10 +127,10 @@ export function Builder() {
 
         <div className="order-2">
           <SectionLabel n="03" className="text-caramel">
-            Build your coffee
+            {BUILD.label}
           </SectionLabel>
-          <Reveal className="mt-6 font-display text-5xl font-light leading-[0.95] tracking-tight md:text-7xl">{'Your cup, *your rules.*'}</Reveal>
-          <p className="mt-6 max-w-md text-sm leading-relaxed text-crema/70">Pick a size, a milk, some sweetness and a temperature. The cup on the left is built live: watch the layers settle, the ice drop and the sugar land.</p>
+          <Reveal className="mt-6 font-display text-5xl font-light leading-[0.95] tracking-tight md:text-7xl">{BUILD.title}</Reveal>
+          <p className="mt-6 max-w-md text-sm leading-relaxed text-crema/70">{BUILD.intro}</p>
 
           <div className="mt-10 space-y-8">
             <Group label="Size">

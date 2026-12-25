@@ -68,7 +68,7 @@ export function Cursor() {
       />
       <div ref={bean} className="fixed left-0 top-0 opacity-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]">
         <svg width="18" height="24" viewBox="0 0 18 24">
-          <ellipse cx="9" cy="12" rx="8" ry="11" fill="#6b3a1f" />
+          <ellipse cx="9" cy="12" rx="8" ry="11" className="fill-bean" />
           <ellipse cx="7" cy="8" rx="3" ry="4" fill="#8d5330" opacity="0.6" />
           <path d="M9 2 C 14 8, 4 15, 9 22" stroke="#2a140a" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         </svg>

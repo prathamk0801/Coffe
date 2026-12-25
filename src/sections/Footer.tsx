@@ -2,7 +2,9 @@ import { useRef } from 'react'
 import { ArrowUpRight, MapPin, Clock, Mail, Phone } from 'lucide-react'
 import { motion } from '../lib/motion'
 import { gsap, scrollToId } from '../lib/scroll'
-import { BeanMark, CupMark, Marquee } from '../components/Ui'
+import { BeanMark, CupMark, Marquee, Starred } from '../components/Ui'
+import { CAFE, HOURS, LINKS } from '../content/cafe'
+import { FOOTER } from '../content/text'
 
 /** A row of beans and cups that hop when hovered. */
 function HopRow() {
@@ -42,17 +44,17 @@ export function Footer() {
 
   return (
     <footer className="relative overflow-hidden bg-espresso text-cream">
-      <Marquee items={['Open daily 7 – 22', 'Fresh roast every Thursday', 'Free refills before 9', 'Dogs welcome']} fast className="border-y border-white/10 py-4 text-sm uppercase tracking-[0.3em] text-crema/70" />
+      <Marquee items={[`Open daily ${CAFE.opens} – ${CAFE.closes}`, ...FOOTER.news]} fast className="border-y border-white/10 py-4 text-sm uppercase tracking-[0.3em] text-crema/70" />
 
       <div className="mx-auto max-w-7xl px-5 pt-20 md:px-10">
         <div className="grid gap-12 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
             <h3 className="font-display text-4xl font-light leading-tight md:text-5xl">
-              Come in, <em className="text-caramel">sit down.</em>
-              <br /> We'll get the kettle on.
+              <Starred className="text-caramel">{FOOTER.title}</Starred>
+              <br /> {FOOTER.subtitle}
             </h3>
             <form onSubmit={(e) => e.preventDefault()} className="mt-8 flex max-w-sm items-center rounded-full border border-white/15 p-1.5 focus-within:border-caramel">
-              <input type="email" required placeholder="Your email for roast drops" className="min-w-0 flex-1 bg-transparent px-4 text-sm outline-none placeholder:text-crema/40" />
+              <input type="email" required placeholder={FOOTER.newsletter} className="min-w-0 flex-1 bg-transparent px-4 text-sm outline-none placeholder:text-crema/40" />
               <button className="grid h-10 w-10 place-items-center rounded-full bg-ember transition-transform hover:rotate-45" aria-label="Subscribe">
                 <ArrowUpRight className="h-4 w-4" />
               </button>
@@ -60,37 +62,34 @@ export function Footer() {
           </div>
           <FooterCol title="Visit">
             <li className="flex gap-2">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-caramel" /> 14 Roaster's Lane, Old Town
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-caramel" /> {CAFE.address}
             </li>
             <li className="flex gap-2">
-              <Clock className="mt-0.5 h-4 w-4 shrink-0 text-caramel" /> Mon–Sun · 07:00–22:00
+              <Clock className="mt-0.5 h-4 w-4 shrink-0 text-caramel" /> Mon–Sun · {HOURS}
             </li>
           </FooterCol>
           <FooterCol title="Explore">
-            {[
-              ['menu', 'Menu'],
-              ['build', 'Build a cup'],
-              ['machine', 'Machine room'],
-              ['shop', 'Beans'],
-              ['mood', 'Weather pour'],
-            ].map(([id, l]) => (
+            {LINKS.map(({ id, footer }) => (
               <li key={id}>
                 <button onClick={() => scrollToId(id)} className="transition-colors hover:text-caramel">
-                  {l}
+                  {footer}
                 </button>
               </li>
             ))}
           </FooterCol>
           <FooterCol title="Say hi">
             <li className="flex gap-2">
-              <Mail className="mt-0.5 h-4 w-4 text-caramel" /> hello@velvetcrema.cafe
+              <Mail className="mt-0.5 h-4 w-4 text-caramel" /> {CAFE.email}
             </li>
             <li className="flex gap-2">
-              <Phone className="mt-0.5 h-4 w-4 text-caramel" /> +1 (555) 014-2019
+              <Phone className="mt-0.5 h-4 w-4 text-caramel" /> {CAFE.phone}
             </li>
             <li className="flex gap-3 pt-2 text-xs uppercase tracking-widest">
-              <a href="#" className="hover:text-caramel">Instagram</a>
-              <a href="#" className="hover:text-caramel">TikTok</a>
+              {CAFE.social.map(({ label, url }) => (
+                <a key={label} href={url} className="hover:text-caramel">
+                  {label}
+                </a>
+              ))}
             </li>
           </FooterCol>
         </div>
@@ -103,7 +102,7 @@ export function Footer() {
         onMouseMove={onMove}
         className="select-none px-2 text-center font-display text-[13.5vw] font-semibold uppercase leading-[0.85] tracking-[-0.05em] whitespace-nowrap [--mx:50%]"
         style={{
-          backgroundImage: 'radial-gradient(circle at var(--mx) 50%, #e8622c 0%, #c8894a 18%, #3a2418 42%)',
+          backgroundImage: 'radial-gradient(circle at var(--mx) 50%, var(--color-ember) 0%, var(--color-caramel) 18%, #3a2418 42%)',
           WebkitBackgroundClip: 'text',
           backgroundClip: 'text',
           color: 'transparent',
@@ -113,8 +112,8 @@ export function Footer() {
       </div>
 
       <div className="mx-auto flex max-w-7xl flex-col justify-between gap-2 px-5 py-6 text-xs text-crema/40 md:flex-row md:px-10">
-        <span>© {new Date().getFullYear()} Velvet Crema Coffee House. Built with three.js.</span>
-        <span>Made with beans, love and a lot of milk.</span>
+        <span>© {new Date().getFullYear()} {CAFE.name} Coffee House. {FOOTER.credit}</span>
+        <span>{FOOTER.signOff}</span>
       </div>
     </footer>
   )
