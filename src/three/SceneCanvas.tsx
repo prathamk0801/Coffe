@@ -1,13 +1,19 @@
-import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { Canvas, useThree } from '@react-three/fiber'
 import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei'
-import { Bloom, DepthOfField, EffectComposer, N8AO } from '@react-three/postprocessing'
-import { MaskFunction, type DepthOfFieldEffect, type EffectComposer as ComposerImpl } from 'postprocessing'
 import * as THREE from 'three'
+import { HDRI } from '../lib/files'
 import { DPR_STEPS, forced, nextStep, effectiveDpr, stepFor, TARGET_MS, TOO_SLOW_MS, useQuality } from '../lib/quality'
 import { calibration, warmState } from '../lib/warmup'
 import { useCoffeeStore } from '../store/useCoffeeStore'
-import { PremultipliedToneMappingEffect } from './PremultipliedToneMapping'
+
+// Its own chunk: the light mode never needs it. If it can't be downloaded, use the light mode.
+const Effects = lazy<ComponentType<{ focus?: [number, number, number] }>>(() =>
+  import('./Effects').catch(() => {
+    useQuality.getState().downgrade()
+    return { default: () => null }
+  }),
+)
 
 interface Props {
   children: ReactNode
@@ -34,10 +40,22 @@ const LIGHTS = {
   night: { key: '#9aa4ff', keyI: 2.4, back: '#ffb98a', backI: 18, env: 0.55, top: 2.2 },
 }
 
-const HDRI = {
-  warm: '/assets/brown_photostudio_02_1k.hdr',
-  cool: '/assets/studio_small_09_1k.hdr',
-  night: '/assets/studio_small_09_1k.hdr',
+/**
+ * The page opens with the warm HDRI only. Another one (1.6 MB, just for the mood section at the
+ * bottom) is fetched a moment after the page is revealed, and the warm one stands in until then.
+ */
+function useHdri(tone: keyof typeof HDRI) {
+  const wanted = HDRI[tone]
+  const loaded = useCoffeeStore((s) => s.loaded)
+  const [ready, setReady] = useState([HDRI.warm])
+  const missing = !ready.includes(wanted)
+  useEffect(() => {
+    if (!missing || !loaded) return
+    // in a transition the scene stays on screen while the file loads; not during the hero's entrance
+    const id = setTimeout(() => startTransition(() => setReady((r) => [...r, wanted])), 3000)
+    return () => clearTimeout(id)
+  }, [missing, loaded, wanted])
+  return missing ? HDRI.warm : wanted
 }
 
 /**
@@ -48,6 +66,7 @@ const HDRI = {
  */
 const Studio = memo(function Studio({ tone, intensity }: { tone: keyof typeof LIGHTS; intensity: number }) {
   const { key, top, env } = LIGHTS[tone]
+  const files = useHdri(tone)
   const gl = useThree((s) => s.gl)
   // a restored WebGL context has lost the cube; re-rendering gives Environment new children, which redraws it
   const [, redraw] = useReducer((n: number) => n + 1, 0)
@@ -57,7 +76,7 @@ const Studio = memo(function Studio({ tone, intensity }: { tone: keyof typeof LI
     return () => canvas.removeEventListener('webglcontextrestored', redraw)
   }, [gl])
   return (
-    <Environment files={HDRI[tone]} resolution={256} environmentIntensity={intensity * env}>
+    <Environment files={files} resolution={256} environmentIntensity={intensity * env}>
       <Lightformer form="rect" intensity={top} color="#fff6ea" position={[0, 5, 1]} rotation-x={Math.PI / 2} scale={[5, 3, 1]} />
       <Lightformer form="rect" intensity={1.4} color={key} position={[-5, 1.5, 1]} rotation-y={Math.PI / 2} scale={[3, 5, 1]} />
       <Lightformer form="rect" intensity={0.8} color="#ffcfa8" position={[5, 1, -2]} rotation-y={-Math.PI / 2} scale={[3, 5, 1]} />
@@ -74,95 +93,6 @@ function QualitySync({ low }: { low: boolean }) {
   useEffect(() => {
     gl.transmissionResolutionScale = low ? 0.5 : 0.75
   }, [gl, low])
-  return null
-}
-
-/**
- * Photographic finish, high tier only:
- * - N8AO: contact darkening in creases (cup/saucer joint, handle, machine seams).
- *   Full resolution on purpose: halfRes upsampling left a dark ring round every silhouette,
- *   which shows on the transparent canvas wherever an object passes over the HTML text.
- * - depth of field (optional): product-shot focus falloff
- * - bloom: only true HDR highlights (glaze/chrome speculars) bleed a little
- * - tone mapping: the composer turns the renderer's own tone mapping off, so this effect has
- *   to be the last one. Neutral, like the renderer (AgX was tried and greyed out the browns),
- *   and alpha-correct for the transparent canvas: see PremultipliedToneMapping.
- */
-function Effects({ focus }: { focus?: [number, number, number] }) {
-  const toneMapping = useMemo(() => new PremultipliedToneMappingEffect(), [])
-  useEffect(() => () => toneMapping.dispose(), [toneMapping])
-  return (
-    <>
-      <KeepRendererSize />
-      <ShadowMapOncePerFrame />
-      <EffectComposer ref={singleSampleOutput} multisampling={4}>
-        <N8AO quality="medium" aoRadius={0.35} distanceFalloff={0.6} intensity={2.2} color="#1a0d06" />
-        {focus ? <DepthOfField ref={keepAlpha} target={focus} worldFocusRange={2.6} bokehScale={2.5} /> : <></>}
-        <Bloom mipmapBlur luminanceThreshold={1} luminanceSmoothing={0.25} intensity={0.35} />
-        <primitive object={toneMapping} />
-      </EffectComposer>
-    </>
-  )
-}
-
-/**
- * The wrapper's DoF writes its blur mask into the alpha channel, which turns the empty
- * (transparent) parts of the canvas opaque black and hides the HTML behind it.
- * MULTIPLY_RGB keeps the mask in its own texture, so the canvas alpha survives.
- */
-const keepAlpha = (dof: DepthOfFieldEffect | null) => {
-  if (dof) dof.maskFunction = MaskFunction.MULTIPLY_RGB
-}
-
-/**
- * Only the scene render needs MSAA. The composer's second buffer never receives geometry, just
- * full-screen passes, so its samples are all equal and resolving them is wasted work.
- */
-const singleSampleOutput = (composer: ComposerImpl | null) => {
-  if (!composer || composer.outputBuffer.samples === 0) return
-  composer.outputBuffer.samples = 0
-  composer.outputBuffer.dispose() // re-created single-sampled on next use
-}
-
-/**
- * three redraws the shadow map on every gl.render(), and one frame here calls that five times
- * (two contact shadows, the scene, two N8AO transparency passes) while only the scene render
- * uses the result. Request it once, after all animation and the contact shadows (priority 0)
- * and before the composer (priority 1).
- */
-function ShadowMapOncePerFrame() {
-  const gl = useThree((s) => s.gl)
-  useEffect(() => {
-    gl.shadowMap.autoUpdate = false
-    return () => {
-      gl.shadowMap.autoUpdate = true
-    }
-  }, [gl])
-  useFrame(() => {
-    gl.shadowMap.needsUpdate = true
-  }, 0.5)
-  return null
-}
-
-/**
- * Undoes two side effects of @react-three/postprocessing's composer, every frame before
- * anything else renders (priority -1: ahead of ContactShadows at 0 and the composer at 1).
- *
- * - Size: it keeps the canvas size in one module-level vector shared by every composer, so
- *   with several canvases on the page a new composer can resize its renderer (and the canvas
- *   element's CSS) to another canvas's size. Snap the renderer back to this canvas's size.
- * - autoClear: it leaves the renderer's autoClear off between frames. ContactShadows relies
- *   on it to clear its depth target, so without it every frame's shadow piled onto the last
- *   and a spinning cup smeared a grey square over the whole shadow plane. The composer
- *   switches autoClear on for its own render anyway, so turning it back on costs nothing.
- */
-const _size = new THREE.Vector2()
-function KeepRendererSize() {
-  useFrame(({ gl, size }) => {
-    gl.autoClear = true
-    gl.getSize(_size)
-    if (_size.x !== size.width || _size.y !== size.height) gl.setSize(size.width, size.height)
-  }, -1)
   return null
 }
 

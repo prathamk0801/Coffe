@@ -1,50 +1,26 @@
-import { useEffect } from 'react'
+import { lazy, Suspense } from 'react'
+import { preload } from 'react-dom'
 import { Loader } from './components/Loader'
-import { Cursor } from './components/Cursor'
-import { Nav } from './components/Nav'
-import { Hero } from './sections/Hero'
-import { Pour } from './sections/Pour'
-import { Menu } from './sections/Menu'
-import { Builder } from './sections/Builder'
-import { Machine } from './sections/Machine'
-import { Shop } from './sections/Shop'
-import { Mood } from './sections/Mood'
-import { Footer } from './sections/Footer'
-import { initLenis, ScrollTrigger } from './lib/scroll'
-import { useCoffeeStore } from './store/useCoffeeStore'
+import { HDRI, WOOD_FILES } from './lib/files'
+import { useQuality } from './lib/quality'
+
+// Requested right away, side by side. The loading screen is in the first, small bundle, so it
+// shows while three.js and the page are still downloading.
+const site = import('./Site')
+const Site = lazy(() => site)
+// light mode never uses the effects, so phones and weak GPUs don't download them
+if (useQuality.getState().tier === 'high') import('./three/Effects').catch(() => undefined)
+// three.js asks for these only once it is running; have them on the way by then
+preload(HDRI.warm, { as: 'fetch', crossOrigin: 'anonymous', fetchPriority: 'low' })
+for (const file of WOOD_FILES) preload(file, { as: 'image', crossOrigin: 'anonymous', fetchPriority: 'low' })
 
 export default function App() {
-  const loaded = useCoffeeStore((s) => s.loaded)
-
-  useEffect(() => {
-    const lenis = initLenis()
-    lenis.stop()
-    window.scrollTo(0, 0)
-  }, [])
-
-  useEffect(() => {
-    if (!loaded) return
-    const lenis = initLenis()
-    lenis.start()
-    const id = setTimeout(() => ScrollTrigger.refresh(), 400)
-    return () => clearTimeout(id)
-  }, [loaded])
-
   return (
     <div className="grain">
       <Loader />
-      <Cursor />
-      <Nav />
-      <main>
-        <Hero />
-        <Pour />
-        <Menu />
-        <Builder />
-        <Machine />
-        <Shop />
-        <Mood />
-      </main>
-      <Footer />
+      <Suspense fallback={null}>
+        <Site />
+      </Suspense>
     </div>
   )
 }
