@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { motion } from '../lib/motion'
 import { beanGeometry, easeInOut, range } from './shared'
 import { M } from './materials'
 
@@ -53,7 +54,7 @@ export function FallingBeans({ count = 34, progress, target, spread = 3.4 }: Fal
   useFrame((state) => {
     const mesh = ref.current
     if (!mesh) return
-    const t = state.clock.elapsedTime
+    const t = motion.reduced ? 0 : state.clock.elapsedTime
     const p = progress()
     seeds.forEach((s, i) => {
       const f = easeInOut(range(p, s.delay, s.delay + 0.42))

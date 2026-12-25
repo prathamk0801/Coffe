@@ -14,6 +14,7 @@ import { Drink } from '../three/Drink'
 import { MENU } from '../lib/drinks'
 import { useCoffeeStore, type Weather } from '../store/useCoffeeStore'
 import { Reveal, SectionLabel } from '../components/Ui'
+import { motion } from '../lib/motion'
 import { pointer } from '../lib/pointer'
 
 const MOODS: Record<
@@ -97,8 +98,10 @@ function MoodScene({ weather }: { weather: Weather }) {
   const g = useRef<THREE.Group>(null)
   useFrame((state, dt) => {
     if (!g.current) return
-    g.current.rotation.y += dt * 0.2
-    g.current.rotation.x = THREE.MathUtils.damp(g.current.rotation.x, -pointer.y * 0.1, 2, dt)
+    if (!motion.reduced) {
+      g.current.rotation.y += dt * 0.2
+      g.current.rotation.x = THREE.MathUtils.damp(g.current.rotation.x, -pointer.y * 0.1, 2, dt)
+    }
     state.camera.lookAt(0, -0.2, 0)
   })
   const glass = recipe.vessel === 'glass'

@@ -66,6 +66,10 @@ body {
   80% { transform: translate(4%,1%) }
 }
 
+/* a finger on a 3D scene scrolls the page up and down and turns the model sideways
+   (OrbitControls sets touch-action: none inline, which trapped the page) */
+.scene, .scene * { touch-action: pan-y pinch-zoom !important; }
+
 @keyframes marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }
 .animate-marquee { animation: marquee 38s linear infinite; }
 .animate-marquee-fast { animation: marquee 22s linear infinite; }

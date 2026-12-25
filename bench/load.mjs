@@ -61,4 +61,9 @@ for (let i = 0; i < +runs; i++) {
 }
 await browser.close()
 const median = (k) => Math.round(results.map((r) => r[k]).sort((a, b) => a - b)[Math.floor(results.length / 2)])
-console.log(device.padEnd(8), JSON.stringify(Object.fromEntries(Object.keys(results[0]).map((k) => [k, median(k)]))), 'revealed:', results.map((r) => Math.round(r.revealed)).join(' '))
+console.log(
+  device.padEnd(8),
+  JSON.stringify(Object.fromEntries(Object.keys(results[0]).map((k) => [k, median(k)]))),
+  'revealed:',
+  results.map((r) => Math.round(r.revealed)).join(' '),
+)

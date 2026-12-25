@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, type ThreeElements } from '@react-three/fiber'
 import * as THREE from 'three'
+import { motion } from '../lib/motion'
 import { noiseNormal } from './materials'
 
 /**
@@ -568,8 +569,9 @@ export function CoffeeBag({ product, spinKey = 0, ...props }: Props) {
   const inner = useRef<THREE.Group>(null)
   useFrame((state, dt) => {
     const s = spin.current
-    s.cur = THREE.MathUtils.damp(s.cur, s.target, 3.2, dt)
-    if (inner.current) {
+    s.cur = motion.reduced ? s.target : THREE.MathUtils.damp(s.cur, s.target, 3.2, dt)
+    if (inner.current && motion.reduced) inner.current.rotation.y = s.cur
+    else if (inner.current) {
       inner.current.rotation.y = s.cur + Math.sin(state.clock.elapsedTime * 0.5) * 0.25
       inner.current.position.y = Math.sin(state.clock.elapsedTime * 1.1) * 0.05
     }

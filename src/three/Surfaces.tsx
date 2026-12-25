@@ -2,11 +2,29 @@ import { useMemo } from 'react'
 import { useLoader } from '@react-three/fiber'
 import * as THREE from 'three'
 import { WOOD_FILES } from '../lib/files'
+import { reportError } from '../lib/report'
 import { marbleMaps, noiseNormal } from './materials'
 
 type Kind = 'wood' | 'marble'
 
 type SurfaceMaps = { map: THREE.Texture; roughnessMap: THREE.Texture; normalMap: THREE.Texture }
+/** One failed picture must not take the scene with it: use a flat colour (or a flat surface) instead. */
+const PLAIN = [
+  [150, 105, 70],
+  [150, 150, 150],
+  [128, 128, 255],
+]
+class WoodLoader extends THREE.TextureLoader {
+  load(url: string, onLoad?: (t: THREE.Texture<HTMLImageElement>) => void, onProgress?: (e: ProgressEvent) => void) {
+    return super.load(url, onLoad, onProgress, (error) => {
+      reportError(`texture ${url}`, error)
+      const plain = new THREE.DataTexture(new Uint8Array([...PLAIN[WOOD_FILES.indexOf(url)], 255]), 1, 1)
+      plain.needsUpdate = true
+      onLoad?.(plain as unknown as THREE.Texture<HTMLImageElement>)
+    })
+  }
+}
+
 const surfaces = new Map<string, SurfaceMaps>()
 
 /**
@@ -15,7 +33,7 @@ const surfaces = new Map<string, SurfaceMaps>()
  * GPU again. They are shared, so don't dispose or change them.
  */
 export function useSurface(kind: Kind, repeat = 2) {
-  const wood = useLoader(THREE.TextureLoader, WOOD_FILES)
+  const wood = useLoader(WoodLoader, WOOD_FILES)
   const key = `${kind}|${repeat}`
   let maps = surfaces.get(key)
   if (!maps) {

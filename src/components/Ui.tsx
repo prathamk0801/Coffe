@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import clsx from 'clsx'
+import { motion } from '../lib/motion'
 import { gsap, ScrollTrigger } from '../lib/scroll'
 
 export function BeanMark({ className }: { className?: string }) {
@@ -36,7 +37,7 @@ export function Reveal({ children, className, as: Tag = 'h2', delay = 0 }: { chi
   const ref = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     const el = ref.current
-    if (!el) return
+    if (!el || motion.reduced) return
     const words = el.querySelectorAll('.rw')
     const ctx = gsap.context(() => {
       gsap.from(words, {

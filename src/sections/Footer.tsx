@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { ArrowUpRight, MapPin, Clock, Mail, Phone } from 'lucide-react'
+import { motion } from '../lib/motion'
 import { gsap, scrollToId } from '../lib/scroll'
 import { BeanMark, CupMark, Marquee } from '../components/Ui'
 
@@ -7,7 +8,7 @@ import { BeanMark, CupMark, Marquee } from '../components/Ui'
 function HopRow() {
   const items = Array.from({ length: 14 }, (_, i) => (i % 3 === 1 ? 'cup' : 'bean'))
   const hop = (el: HTMLElement) => {
-    if (gsap.isTweening(el)) return
+    if (motion.reduced || gsap.isTweening(el)) return
     gsap
       .timeline()
       .to(el, { y: -46, rotation: gsap.utils.random(-40, 40), scaleY: 1.08, duration: 0.28, ease: 'power2.out' })

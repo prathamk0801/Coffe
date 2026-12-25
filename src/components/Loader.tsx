@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { useCoffeeStore } from '../store/useCoffeeStore'
-import { useQuality } from '../lib/quality'
+import { useQuality, webgl } from '../lib/quality'
 import { calibration, scenesWarm } from '../lib/warmup'
 
 /** The faces the page uses. Asked for here, so they arrive before the text that needs them is mounted. */
@@ -37,9 +37,9 @@ export function Loader() {
       atMost(4000, new Promise<void>((r) => (document.readyState === 'complete' ? r() : window.addEventListener('load', () => r(), { once: true })))),
       new Promise<void>((r) => setTimeout(r, 1000)),
       // then give the 3D scenes up to 3 s to pre-compile (the rest finish in the background)
-      import('../lib/assets')
-        .then(({ assetsReady }) => assetsReady())
-        .then(() => scenesWarm(3000))
+      Promise.all([import('../lib/assets'), import('../Site')])
+        .then(([{ assetsReady }]) => (webgl ? assetsReady() : undefined))
+        .then(() => webgl && scenesWarm(3000))
         .then(async (warm) => {
           // Pick the sharpness this GPU can hold before anything is visible. Not while shaders
           // are still compiling: that would make any GPU look slow.

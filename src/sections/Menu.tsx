@@ -11,6 +11,7 @@ import { Drink } from '../three/Drink'
 import { MENU } from '../lib/drinks'
 import { useCoffeeStore } from '../store/useCoffeeStore'
 import { Marquee, Reveal, SectionLabel } from '../components/Ui'
+import { motion } from '../lib/motion'
 import { gsap } from '../lib/scroll'
 
 function Viewer() {
@@ -43,7 +44,7 @@ function Viewer() {
         ref={controls}
         enablePan={false}
         enableZoom={false}
-        autoRotate={!cutaway}
+        autoRotate={!cutaway && !motion.reduced}
         autoRotateSpeed={1.6}
         minPolarAngle={0.35}
         maxPolarAngle={Math.PI / 1.9}
